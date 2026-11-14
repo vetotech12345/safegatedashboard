@@ -1,0 +1,112 @@
+import {
+  ArrowLeftRight,
+  Bell,
+  Boxes,
+  Building,
+  Building2,
+  Car,
+  ChartColumn,
+  CircleParking,
+  ClipboardList,
+  FileBarChart,
+  Gauge,
+  History,
+  Inbox,
+  KeyRound,
+  LayoutDashboard,
+  LayoutGrid,
+  Megaphone,
+  MessageSquareWarning,
+  Receipt,
+  Settings,
+  ShieldCheck,
+  SlidersHorizontal,
+  Tags,
+  Truck,
+  UserCog,
+  UserRound,
+  UserRoundCheck,
+  Users,
+  Warehouse,
+  type LucideIcon,
+} from 'lucide-react'
+import type { Permission } from '@/utils/permissions'
+
+export interface NavItem {
+  label: string
+  to: string
+  icon: LucideIcon
+  /** Required permission (UI hint only; the backend authorises every call). */
+  permission?: Permission
+  /** Extra paths that should highlight this item. */
+  matches?: string[]
+  keywords?: string
+}
+
+export interface NavSection {
+  id: 'platform' | 'society' | 'parking'
+  title: string
+  items: NavItem[]
+}
+
+export const platformNav: NavSection = {
+  id: 'platform',
+  title: 'Platform',
+  items: [
+    { label: 'Dashboard', to: '/admin/dashboard', icon: LayoutDashboard, permission: 'PLATFORM_STATS_VIEW', keywords: 'home overview platform' },
+    { label: 'Societies', to: '/admin/societies', icon: Building2, permission: 'PLATFORM_SOCIETY_CREATE', keywords: 'onboarding communities' },
+    { label: 'Users & Permissions', to: '/admin/users', icon: UserCog, permission: 'PLATFORM_ADMIN_MANAGE', keywords: 'admins roles' },
+    { label: 'Platform reports', to: '/admin/reports', icon: FileBarChart, permission: 'PLATFORM_STATS_VIEW', keywords: 'audit activity analytics' },
+    { label: 'Platform settings', to: '/admin/settings', icon: Settings, permission: 'PLATFORM_SETTINGS_MANAGE', keywords: 'configuration' },
+  ],
+}
+
+export const societyNav: NavSection = {
+  id: 'society',
+  title: 'Society',
+  items: [
+    { label: 'Dashboard', to: '/society/dashboard', icon: LayoutDashboard, permission: 'REPORT_VIEW', keywords: 'home overview' },
+    { label: 'Towers & Flats', to: '/society/towers', icon: Building, permission: 'STRUCTURE_MANAGE', matches: ['/society/flats'], keywords: 'wings floors units occupancy' },
+    { label: 'Residents', to: '/society/residents', icon: Users, permission: 'RESIDENT_VIEW', keywords: 'owners tenants approvals family' },
+    { label: 'Security Guards', to: '/society/guards', icon: ShieldCheck, permission: 'GUARD_MANAGE', matches: ['/society/gates'], keywords: 'gates shifts staff security' },
+    { label: 'Visitors', to: '/society/visitors', icon: UserRound, permission: 'VISITOR_LOG_VIEW', keywords: 'guests entry exit invitations gate' },
+    { label: 'Deliveries', to: '/society/deliveries', icon: Truck, permission: 'DELIVERY_LOG_VIEW', keywords: 'parcels courier food' },
+    { label: 'Domestic Help', to: '/society/domestic-help', icon: Boxes, permission: 'STAFF_VIEW', keywords: 'maid cook driver staff attendance' },
+    { label: 'Complaints', to: '/society/complaints', icon: MessageSquareWarning, permission: 'COMPLAINT_MANAGE', keywords: 'tickets issues helpdesk' },
+    { label: 'Notices', to: '/society/notices', icon: Megaphone, permission: 'NOTICE_MANAGE', keywords: 'announcements circulars' },
+    { label: 'Reports', to: '/society/reports', icon: ClipboardList, permission: 'REPORT_VIEW', keywords: 'analytics export csv' },
+    { label: 'Users & Permissions', to: '/society/users', icon: UserCog, permission: 'SOCIETY_VIEW', keywords: 'admins roles' },
+    { label: 'Audit log', to: '/society/audit', icon: History, permission: 'AUDIT_VIEW', keywords: 'activity history changes' },
+    { label: 'Settings', to: '/society/settings', icon: Settings, permission: 'SOCIETY_VIEW', keywords: 'profile rules preferences appearance' },
+  ],
+}
+
+/** Vehicles & parking (backend V9). Shown under the society items when a society is selected. */
+export const parkingNav: NavSection = {
+  id: 'parking',
+  title: 'Parking',
+  items: [
+    { label: 'Parking overview', to: '/society/parking/overview', icon: Gauge, permission: 'PARKING_REPORT_VIEW', keywords: 'parking dashboard occupancy' },
+    { label: 'Vehicles', to: '/society/parking/vehicles', icon: Car, permission: 'VEHICLE_MANAGE', keywords: 'vehicle registration approvals number plate' },
+    { label: 'Areas & slots', to: '/society/parking/areas', icon: LayoutGrid, permission: 'PARKING_INVENTORY_MANAGE', matches: ['/society/parking/slots'], keywords: 'parking areas slots basement layout bays' },
+    { label: 'Allocations & permits', to: '/society/parking/allocations', icon: KeyRound, permission: 'PARKING_ALLOCATION_MANAGE', matches: ['/society/parking/permits'], keywords: 'slot allocation permit assign' },
+    { label: 'Parking requests', to: '/society/parking/requests', icon: Inbox, permission: 'PARKING_ALLOCATION_MANAGE', keywords: 'resident parking request approve slot' },
+    { label: 'Visitor parking', to: '/society/parking/visitor-parking', icon: UserRoundCheck, permission: 'PARKING_LOG_VIEW', keywords: 'guest vehicle visitor slot' },
+    { label: 'Society & common', to: '/society/parking/common', icon: Warehouse, permission: 'VEHICLE_MANAGE', keywords: 'society staff service emergency reserved common vehicles' },
+    { label: 'Entry / exit log', to: '/society/parking/sessions', icon: ArrowLeftRight, permission: 'PARKING_LOG_VIEW', keywords: 'vehicle movement gate inside sessions monitoring' },
+    { label: 'Paid parking', to: '/society/parking/paid', icon: CircleParking, permission: 'PARKING_LOG_VIEW', keywords: 'paid parking sessions permits revenue' },
+    { label: 'Parking rates', to: '/society/parking/rates', icon: Tags, permission: 'PARKING_RATE_MANAGE', keywords: 'rate plans pricing tariff hourly daily monthly' },
+    { label: 'Payments & receipts', to: '/society/parking/payments', icon: Receipt, permission: 'PARKING_PAYMENT_MANAGE', matches: ['/society/parking/receipts'], keywords: 'payments receipts cash upi refund waiver' },
+    { label: 'Parking reports', to: '/society/parking/reports', icon: ChartColumn, permission: 'PARKING_REPORT_VIEW', keywords: 'parking analytics revenue occupancy export' },
+    { label: 'Parking settings', to: '/society/parking/settings', icon: SlidersHorizontal, permission: 'PARKING_SETTINGS_MANAGE', keywords: 'parking policy rules visitor paid configuration' },
+  ],
+}
+
+export const accountNav: NavItem[] = [
+  { label: 'Notifications', to: '/notifications', icon: Bell, keywords: 'alerts inbox' },
+  { label: 'My profile', to: '/profile', icon: UserRound, keywords: 'account security appearance theme' },
+]
+
+export function isItemActive(item: NavItem, pathname: string): boolean {
+  return [item.to, ...(item.matches ?? [])].some((p) => pathname === p || pathname.startsWith(`${p}/`))
+}
