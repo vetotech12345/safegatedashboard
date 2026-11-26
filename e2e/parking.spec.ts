@@ -52,11 +52,19 @@ test('every parking page renders without errors or sideways scrolling', async ({
 test('the sidebar groups parking under its own heading', async ({ page, isMobile }) => {
   if (isMobile) await page.getByRole('button', { name: 'Open navigation' }).click()
   const parking = page.getByRole('group', { name: 'Parking' })
+  // The group starts folded away outside the parking pages, so the sidebar fits without scrolling.
+  await expect(parking.getByRole('link', { name: 'Parking overview' })).toHaveCount(0)
+  await parking.getByRole('button', { name: 'Parking' }).click()
   await expect(parking.getByRole('link', { name: 'Parking overview' })).toBeVisible()
   await parking.getByRole('link', { name: 'Vehicles' }).click()
   await expect(page).toHaveURL(/\/society\/parking\/vehicles/)
-  // Existing entries are still there.
-  if (isMobile) await page.getByRole('button', { name: 'Open navigation' }).click()
+  // Existing entries are still there, and the group stays open on a parking page.
+  if (isMobile) {
+    // Wait for the new page to render: the drawer closes once the route change commits.
+    await expect(page.getByRole('heading', { level: 1, name: /^vehicles$/i })).toBeVisible()
+    await page.getByRole('button', { name: 'Open navigation' }).click()
+  }
+  await expect(parking.getByRole('link', { name: 'Vehicles' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Visitors' })).toBeVisible()
 })
 

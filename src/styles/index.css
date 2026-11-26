@@ -184,6 +184,13 @@
   .scrollbar-thin {
     scrollbar-width: thin;
   }
+  /* Still scrolls with the wheel or touch, but shows no scrollbar. */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @keyframes fade-in {

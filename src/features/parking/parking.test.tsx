@@ -94,6 +94,9 @@ describe('permissions and routing', () => {
     await signInAs(DEMO.greenwoodAdmin)
     renderRoute(<SidebarContent />)
     const group = await screen.findByRole('group', { name: 'Parking' })
+    // Folded away outside the parking pages so the sidebar fits without scrolling.
+    expect(within(group).queryByRole('link', { name: 'Parking overview' })).not.toBeInTheDocument()
+    await userEvent.click(within(group).getByRole('button', { name: 'Parking' }))
     expect(within(group).getByRole('link', { name: 'Parking overview' })).toHaveAttribute('href', '/society/parking/overview')
     expect(within(group).getByRole('link', { name: 'Payments & receipts' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Visitors' })).toBeInTheDocument()

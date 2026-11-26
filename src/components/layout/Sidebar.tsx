@@ -1,4 +1,5 @@
-import { ChevronsLeft, ChevronsRight } from 'lucide-react'
+import { ChevronDown, ChevronsLeft, ChevronsRight, CircleParking } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { Tooltip } from '@/components/ui/tooltip'
 import { useAccess } from '@/hooks/useAccess'
@@ -20,7 +21,7 @@ function NavLinkItem({ item, collapsed, onNavigate }: { item: NavItem; collapsed
           onClick={onNavigate}
           aria-current={active ? 'page' : undefined}
           className={cn(
-            'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+            'group relative flex items-center gap-3 rounded-lg px-3 py-1.5 text-[13.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
             active
               ? 'bg-sidebar-active text-white'
               : 'text-sidebar-muted hover:bg-sidebar-active/60 hover:text-sidebar-foreground',
@@ -43,6 +44,18 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
   const platformItems = platformNav.items.filter((i) => !i.permission || can(i.permission))
   const societyItems = societyNav.items.filter((i) => !i.permission || can(i.permission))
   const parkingItems = parkingNav.items.filter((i) => !i.permission || can(i.permission))
+  const { pathname } = useLocation()
+  // Parking has 13 pages, so its group folds away to keep the sidebar from scrolling.
+  // It opens by itself on any parking page; the admin can also open or close it.
+  const onParkingPage = pathname.startsWith('/society/parking')
+  const [parkingToggled, setParkingToggled] = useState<boolean | null>(null)
+  const [wasOnParkingPage, setWasOnParkingPage] = useState(onParkingPage)
+  if (wasOnParkingPage !== onParkingPage) {
+    // Entering or leaving the parking pages resets a manual open/close.
+    setWasOnParkingPage(onParkingPage)
+    setParkingToggled(null)
+  }
+  const parkingOpen = parkingToggled ?? onParkingPage
 
   return (
     <div className="flex h-full flex-col">
@@ -52,9 +65,9 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
         </Link>
       </div>
 
-      <nav aria-label="Main" className="scrollbar-thin flex-1 overflow-y-auto px-3 py-4">
+      <nav aria-label="Main" className="scrollbar-none flex-1 overflow-y-auto px-3 py-3">
         {isSuperAdmin && platformItems.length > 0 && (
-          <div className="mb-5">
+          <div className="mb-4">
             {!collapsed && <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted/80">Platform</p>}
             <ul className="space-y-0.5">
               {platformItems.map((item) => (
@@ -81,17 +94,37 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
                 ))}
               </ul>
               {parkingItems.length > 0 && (
-                <div className="mt-5" role="group" aria-label={parkingNav.title}>
-                  {collapsed ? (
-                    <div className="mx-3 mb-2 border-t border-sidebar-border" aria-hidden />
-                  ) : (
-                    <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted/80">{parkingNav.title}</p>
+                <div className="mt-4" role="group" aria-label={parkingNav.title}>
+                  <Tooltip content={parkingNav.title} side="right" disabled={!collapsed}>
+                    <button
+                      type="button"
+                      onClick={() => setParkingToggled(!parkingOpen)}
+                      aria-expanded={parkingOpen}
+                      aria-controls="sidebar-parking"
+                      className={cn(
+                        'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted/80 hover:bg-sidebar-active/60 hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                        collapsed && 'justify-center px-0',
+                      )}
+                    >
+                      {collapsed ? (
+                        <CircleParking className={cn('size-[18px]', onParkingPage && 'text-cyan-300')} />
+                      ) : (
+                        <span className="flex-1 text-left">{parkingNav.title}</span>
+                      )}
+                      {collapsed && <span className="sr-only">{parkingNav.title}</span>}
+                      <ChevronDown
+                        className={cn('size-3.5 shrink-0 transition-transform', !parkingOpen && '-rotate-90', collapsed && 'hidden')}
+                        aria-hidden
+                      />
+                    </button>
+                  </Tooltip>
+                  {parkingOpen && (
+                    <ul id="sidebar-parking" className="mt-1 space-y-0.5">
+                      {parkingItems.map((item) => (
+                        <NavLinkItem key={item.to} item={item} collapsed={collapsed} onNavigate={onNavigate} />
+                      ))}
+                    </ul>
                   )}
-                  <ul className="space-y-0.5">
-                    {parkingItems.map((item) => (
-                      <NavLinkItem key={item.to} item={item} collapsed={collapsed} onNavigate={onNavigate} />
-                    ))}
-                  </ul>
                 </div>
               )}
             </>

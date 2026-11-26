@@ -21,14 +21,15 @@ Requirements: Node 20+ (developed on Node 24).
 
 ```bash
 npm install
-npm run dev            # http://localhost:5173 — mock data, no backend needed
+npm run dev            # http://localhost:5173 — talks to the backend on :8080 (start it first)
 ```
 
-`.env.development` turns on **mock mode**: every API call is answered in the browser with fictional sample data. A
-"Mock" badge is shown in the header whenever this is the case. Sample changes survive a reload in the same tab;
+`.env.development` points at the live backend (`http://localhost:8080/api/v1`, dev profile with demo data). To run
+without a backend, put `VITE_USE_MOCK=true` in `.env.development.local`: every API call is then answered in the browser
+with fictional sample data and a "Mock" badge is shown in the header. Sample changes survive a reload in the same tab;
 **My profile → Security → Reset demo data** starts over.
 
-### Demo accounts (mock mode; OTP `123456`)
+### Demo accounts (backend dev profile and mock mode; OTP `123456`)
 
 | Mobile | Account |
 | --- | --- |

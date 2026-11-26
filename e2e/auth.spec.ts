@@ -33,3 +33,16 @@ test('society admins cannot open platform pages', async ({ page }) => {
   await page.goto('/admin/societies')
   await expect(page.getByRole('heading', { name: /don't have access to this page/i })).toBeVisible()
 })
+
+test('signed-out visitors see the landing page at / and can go to sign in', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: /approved.*before it reaches the gate/i })).toBeVisible()
+  await page.getByRole('link', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/login/)
+})
+
+test('signed-in admins skip the landing page', async ({ page }) => {
+  await signInAsSocietyAdmin(page)
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/society\/dashboard/)
+})

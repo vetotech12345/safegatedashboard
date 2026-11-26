@@ -3,7 +3,7 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { AppShell } from '@/components/layout/AppShell'
 import type { RouteHandle } from '@/components/layout/Breadcrumbs'
 import { AuthLoadingScreen } from '@/features/auth/components/AuthLoadingScreen'
-import { HomeRedirect, RedirectIfSignedIn, RequireAuth, RequirePermission, RequireSuperAdmin } from '@/features/auth/guards'
+import { RedirectIfSignedIn, RequireAuth, RequirePermission, RequireSuperAdmin } from '@/features/auth/guards'
 import { RequireSociety } from '@/features/societies/components/RequireSociety'
 import { RootLayout } from './RootLayout'
 import { NotFoundPage, RouteErrorPage } from './RouteErrorPage'
@@ -19,6 +19,7 @@ function page(loader: Loader, exportName: string, crumb?: string): Pick<RouteObj
 }
 
 const auth = () => import('@/features/auth/pages')
+const landing = () => import('@/features/landing/pages')
 const dashboard = () => import('@/features/dashboard/pages')
 const societies = () => import('@/features/societies/pages')
 const towers = () => import('@/features/towers/pages')
@@ -118,6 +119,8 @@ export const routes: RouteObject[] = [
       {
         element: <RedirectIfSignedIn />,
         children: [
+          // "/" is the public landing page; signed-in admins are redirected to their home instead.
+          { index: true, ...page(landing, 'LandingPage') },
           { path: '/login', ...page(auth, 'LoginPage') },
           { path: '/verify-otp', ...page(auth, 'VerifyOtpPage') },
         ],
@@ -128,7 +131,6 @@ export const routes: RouteObject[] = [
           {
             element: <AppShell />,
             children: [
-              { index: true, element: <HomeRedirect /> },
               { path: 'unauthorized', ...page(auth, 'UnauthorizedPage', 'Access denied') },
               { path: 'profile', ...page(settings, 'ProfilePage', 'My profile') },
               { path: 'notifications', ...page(notifications, 'NotificationsPage', 'Notifications') },
