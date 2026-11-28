@@ -25,7 +25,7 @@ NEW_IMAGE="${!IMAGE_VAR:-}"
 unset "$IMAGE_VAR"   # compose must read the image from .env only, so a rollback can switch it back
 
 [ -f "$COMPOSE_FILE" ]     || die "Missing $APP_DIR/$COMPOSE_FILE"
-[ -f "$COMPOSE_ENV_FILE" ] || die "Missing $APP_DIR/$COMPOSE_ENV_FILE - run mygateappbackend/deploy/setup-hostinger.sh once"
+[ -f "$COMPOSE_ENV_FILE" ] || die "Missing $APP_DIR/$COMPOSE_ENV_FILE - the deploy workflow creates it (step \"Create the app folder and settings\")"
 docker compose version >/dev/null 2>&1 || die "Docker Compose v2 is required"
 
 env_value() { grep -E "^$2=" "$1" | tail -1 | cut -d= -f2- || true; }

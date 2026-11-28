@@ -196,8 +196,10 @@ and rolls it out to `/opt/safegate-admin` (loopback port 5180) with an automatic
 - `deploy/docker-compose.hostinger.yml`, `deploy/deploy-hostinger.sh`, `deploy/hostinger.compose.env.example`: the
   VPS side. The host nginx vhost (HTTPS, `www` redirect) lives in `mygateappbackend/deploy/nginx/safegate-web.conf`.
 - Repository settings: secrets `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `HOSTINGER_HOST`, `HOSTINGER_USER`,
-  `HOSTINGER_SSH_KEY`, `HOSTINGER_KNOWN_HOSTS` (optional `HOSTINGER_PORT`); variables `DEPLOY_ENABLED=true` and
-  `API_BASE_URL=https://api.<domain>/api/v1` (optional `ERROR_REPORTING_DSN`).
+  `HOSTINGER_SSH_KEY`, `HOSTINGER_KNOWN_HOSTS` (optional `HOSTINGER_PORT`); variable `DEPLOY_ENABLED=true`.
+  `API_BASE_URL` defaults to the temporary `https://safegate-api.mytripsafar.com/api/v1`; set the variable to switch.
+- Nothing is copied to the VPS by hand: the pipeline creates `/opt/safegate-admin` and its `.env` (with `API_ORIGIN`
+  derived from `API_BASE_URL`) on the first deploy.
 
 Full server setup, first deploy and rollback: [mygateappbackend/deploy/README.md](https://github.com/vetotech12345/mygateappbackend/blob/main/deploy/README.md).
 
