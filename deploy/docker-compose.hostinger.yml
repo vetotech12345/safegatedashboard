@@ -1,0 +1,27 @@
+# SafeGate admin dashboard + landing page on the shared Hostinger VPS.
+#
+#   VPS folder: /opt/safegate-admin   compose project: safegate-admin   host port: 127.0.0.1:5180
+#
+# Host nginx terminates HTTPS for SITE_DOMAIN, www.SITE_DOMAIN and ADMIN_DOMAIN and proxies here
+# (vhost: mygateappbackend/deploy/nginx/safegate-web.conf). SAFEGATE_ADMIN_IMAGE is pinned in .env by deploy-hostinger.sh.
+name: safegate-admin
+
+services:
+  app:
+    image: ${SAFEGATE_ADMIN_IMAGE:?Set SAFEGATE_ADMIN_IMAGE in .env}
+    restart: unless-stopped
+    environment:
+      API_ORIGIN: ${API_ORIGIN:?Set API_ORIGIN in .env, e.g. https://api.safegate.in}   # goes into the CSP
+      TZ: ${TZ:-Asia/Kolkata}
+    ports:
+      - "127.0.0.1:${HOST_BIND_PORT:-5180}:8080"     # loopback only
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }

@@ -1,4 +1,4 @@
-# nginx config inside the dashboard container (see Dockerfile). TLS and HSTS are handled by the Caddy edge proxy.
+# nginx config inside the dashboard container (see Dockerfile). TLS and HSTS are handled by the host nginx on the VPS.
 # ${API_ORIGIN} is substituted at container start.
 server {
     listen 8080;

@@ -187,17 +187,19 @@ npm run test:e2e       # 16 end-to-end tests × desktop and phone = 32 runs (Pla
 
 ## Deployment
 
-The build is a static site: `npm run build` → `dist/`.
+Production runs on the shared Hostinger VPS as a Docker container behind the host nginx (same pipeline as the other
+stacks on that server). Every push to `main` runs the checks, builds `docker.io/<DOCKERHUB_USERNAME>/safegate-admin:<git-sha>`
+and rolls it out to `/opt/safegate-admin` (loopback port 5180) with an automatic rollback if it does not turn healthy.
 
-1. Set `VITE_API_BASE_URL=https://api.yourdomain.com/api/v1` for the build (CI variable or `.env.production.local`).
-   Never put secrets in `VITE_*` variables — they end up in the browser bundle.
-2. Serve `dist/` over HTTPS from any static host or CDN, with a **fallback to `index.html`** for unknown paths (client
-   routing). Cache `assets/*` long-term (hashed names); do not cache `index.html`.
-   An nginx example with security headers is in [deploy/nginx.conf](deploy/nginx.conf).
-3. On the backend, set `CORS_ALLOWED_ORIGINS=https://admin.yourdomain.com` (the prod profile refuses wildcards).
-4. Optional: set `VITE_ERROR_REPORTING_DSN` and wire the provider in `src/services/errorReporting.ts`.
+- `Dockerfile` bakes `VITE_API_BASE_URL` into the bundle at build time and fails the build if the bundle lacks it or still
+  points at `localhost:8080`. Never put secrets in `VITE_*` variables: they end up in the browser bundle.
+- `deploy/docker-compose.hostinger.yml`, `deploy/deploy-hostinger.sh`, `deploy/hostinger.compose.env.example`: the
+  VPS side. The host nginx vhost (HTTPS, `www` redirect) lives in `mygateappbackend/deploy/nginx/safegate-web.conf`.
+- Repository settings: secrets `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `HOSTINGER_HOST`, `HOSTINGER_USER`,
+  `HOSTINGER_SSH_KEY`, `HOSTINGER_KNOWN_HOSTS` (optional `HOSTINGER_PORT`); variables `DEPLOY_ENABLED=true` and
+  `API_BASE_URL=https://api.<domain>/api/v1` (optional `ERROR_REPORTING_DSN`).
 
-`admin.yourdomain.com` and `api.yourdomain.com` are placeholders; no hosting has been set up.
+Full server setup, first deploy and rollback: [mygateappbackend/deploy/README.md](https://github.com/vetotech12345/mygateappbackend/blob/main/deploy/README.md).
 
 ## Known gaps
 

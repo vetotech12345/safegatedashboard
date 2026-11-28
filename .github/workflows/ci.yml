@@ -8,10 +8,16 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Cancel superseded PR runs, but never a push to main that may be mid-deploy.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
+
+env:
+  IMAGE_NAME: safegate-admin
+  HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT || vars.HOSTINGER_PORT || '22' }}
+  HOSTINGER_APP_DIR: ${{ vars.SAFEGATE_ADMIN_APP_DIR || '/opt/safegate-admin' }}
 
 jobs:
   check:
@@ -54,26 +60,39 @@ jobs:
           path: test-results
 
   image:
-    name: Build and push image
-    # Skipped (not failed) until the repository variable API_BASE_URL is set.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.API_BASE_URL != ''
+    name: Build and push image (Docker Hub)
+    # Off until the VPS is ready: set the repository variables DEPLOY_ENABLED=true and API_BASE_URL.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     needs: [check, e2e]
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
     outputs:
-      image: ${{ steps.meta.outputs.image }}
+      image: ${{ steps.image.outputs.image_uri }}
     steps:
       - uses: actions/checkout@v5
-      - id: meta
-        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - name: Set image tags
+        id: image
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          u="$(printf '%s' "$DOCKERHUB_USERNAME" | tr -d '[:space:]')"
+          [ -n "$u" ] || { echo "::error::Missing secret DOCKERHUB_USERNAME"; exit 1; }
+          # No fallback URL: a missing or non-HTTPS API address must fail here, not ship a broken bundle.
+          [[ "$API_BASE_URL" =~ ^https://[^/]+/api/v1$ ]] \
+            || { echo "::error::Variable API_BASE_URL must look like https://api.<domain>/api/v1 (got '$API_BASE_URL')"; exit 1; }
+          echo "image_uri=docker.io/$u/${IMAGE_NAME}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "latest_uri=docker.io/$u/${IMAGE_NAME}:latest" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Login to Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          u="$(printf '%s' "$DOCKERHUB_USERNAME" | tr -d '[:space:]')"
+          t="$(printf '%s' "$DOCKERHUB_TOKEN" | tr -d '\r\n')"
+          [ -n "$t" ] || { echo "::error::Missing secret DOCKERHUB_TOKEN"; exit 1; }
+          printf '%s' "$t" | docker login docker.io -u "$u" --password-stdin
+      # The Dockerfile fails the build if the bundle lacks API_BASE_URL or still contains localhost:8080.
       - uses: docker/build-push-action@v6
         with:
           context: .
@@ -82,38 +101,57 @@ jobs:
             VITE_API_BASE_URL=${{ vars.API_BASE_URL }}
             VITE_ERROR_REPORTING_DSN=${{ vars.ERROR_REPORTING_DSN }}
           tags: |
-            ${{ steps.meta.outputs.image }}
-            ghcr.io/${{ github.repository_owner }}/safegatedashboard:latest
+            ${{ steps.image.outputs.image_uri }}
+            ${{ steps.image.outputs.latest_uri }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
   deploy:
-    name: Deploy to VPS
-    # Turn on by setting the repository variable DEPLOY_ENABLED=true and the secrets below
-    # (deploy/setup-server.sh prints all of them).
-    if: vars.DEPLOY_ENABLED == 'true'
+    name: Deploy on Hostinger VPS
     needs: image
     runs-on: ubuntu-latest
     environment: production        # add required reviewers in repo settings for a manual approval gate
-    permissions:
-      contents: read
-      packages: read
+    concurrency:
+      group: deploy-safegate-admin
+      cancel-in-progress: false
+    env:
+      HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST || vars.HOSTINGER_HOST }}
+      HOSTINGER_USER: ${{ secrets.HOSTINGER_USER || vars.HOSTINGER_USER }}
     steps:
       - uses: actions/checkout@v5
-      - name: Deploy over SSH
+      - name: Configure SSH
         env:
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          SSH_HOST: ${{ secrets.DEPLOY_HOST }}
-          SSH_USER: ${{ secrets.DEPLOY_USER }}
-          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-          IMAGE: ${{ needs.image.outputs.image }}
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOSTINGER_KNOWN_HOSTS: ${{ secrets.HOSTINGER_KNOWN_HOSTS || vars.HOSTINGER_KNOWN_HOSTS }}
         run: |
+          : "${HOSTINGER_HOST:?Missing HOSTINGER_HOST}"
+          : "${HOSTINGER_USER:?Missing HOSTINGER_USER}"
+          : "${HOSTINGER_SSH_KEY:?Missing HOSTINGER_SSH_KEY}"
+          : "${HOSTINGER_KNOWN_HOSTS:?Missing HOSTINGER_KNOWN_HOSTS (ssh-keyscan output; no keyscan fallback)}"
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          remote() { ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$SSH_USER@$SSH_HOST" "$@"; }
-          # Lets the server pull the image even while the GHCR package is private; the token expires with this job.
-          printf '%s' "$GHCR_TOKEN" | remote "docker login ghcr.io -u '${{ github.actor }}' --password-stdin >/dev/null"
-          remote "/opt/safegate/deploy.sh admin '$IMAGE'"
-          remote "docker logout ghcr.io >/dev/null"
+          printf '%s\n' "$HOSTINGER_SSH_KEY" > ~/.ssh/hostinger_key && chmod 600 ~/.ssh/hostinger_key
+          printf '%s\n' "$HOSTINGER_KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts
+      - name: Upload compose file and script
+        run: |
+          remote="${HOSTINGER_USER}@${HOSTINGER_HOST}"
+          opts=(-i ~/.ssh/hostinger_key -o StrictHostKeyChecking=yes -o BatchMode=yes)
+          ssh "${opts[@]}" -p "$HOSTINGER_PORT" "$remote" "test -f '$HOSTINGER_APP_DIR/.env'" \
+            || { echo "::error::$HOSTINGER_APP_DIR/.env missing on the VPS - run mygateappbackend/deploy/setup-hostinger.sh once"; exit 1; }
+          scp "${opts[@]}" -P "$HOSTINGER_PORT" deploy/docker-compose.hostinger.yml deploy/deploy-hostinger.sh "$remote:$HOSTINGER_APP_DIR/"
+      - name: Run remote deployment
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          remote="${HOSTINGER_USER}@${HOSTINGER_HOST}"
+          u="$(printf '%s' "$DOCKERHUB_USERNAME" | tr -d '[:space:]')"
+          t="$(printf '%s' "$DOCKERHUB_TOKEN" | tr -d '\r\n')"
+          ssh -i ~/.ssh/hostinger_key -o StrictHostKeyChecking=yes -o BatchMode=yes -p "$HOSTINGER_PORT" "$remote" \
+            "APP_DIR=$(printf '%q' "$HOSTINGER_APP_DIR") SAFEGATE_ADMIN_IMAGE=$(printf '%q' "$IMAGE") DOCKERHUB_USERNAME=$(printf '%q' "$u") DOCKERHUB_TOKEN=$(printf '%q' "$t") bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$APP_DIR"
+          chmod +x deploy-hostinger.sh
+          ./deploy-hostinger.sh
+          docker logout docker.io >/dev/null 2>&1 || true
+          REMOTE
