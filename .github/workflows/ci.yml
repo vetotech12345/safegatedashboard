@@ -76,8 +76,11 @@ jobs:
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
         run: |
-          u="$(printf '%s' "$DOCKERHUB_USERNAME" | tr -d '[:space:]')"
+          u="$(printf '%s' "$DOCKERHUB_USERNAME" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
           [ -n "$u" ] || { echo "::error::Missing secret DOCKERHUB_USERNAME"; exit 1; }
+          # Image names must be lower-case [a-z0-9]; the secret's value stays masked in these messages.
+          case "$u" in *@*) echo "::error::DOCKERHUB_USERNAME looks like an e-mail address. Use the Docker Hub username (hub.docker.com -> profile), not the login e-mail."; exit 1 ;; esac
+          [[ "$u" =~ ^[a-z0-9]{4,30}$ ]] || { echo "::error::DOCKERHUB_USERNAME must be the Docker Hub username: 4-30 letters/digits, no spaces, dots, dashes or URL."; exit 1; }
           # A malformed or non-HTTPS API address must fail here, not ship a broken bundle.
           [[ "$API_BASE_URL" =~ ^https://[^/]+/api/v1$ ]] \
             || { echo "::error::Variable API_BASE_URL must look like https://api.<domain>/api/v1 (got '$API_BASE_URL')"; exit 1; }
@@ -89,7 +92,7 @@ jobs:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
-          u="$(printf '%s' "$DOCKERHUB_USERNAME" | tr -d '[:space:]')"
+          u="$(printf '%s' "$DOCKERHUB_USERNAME" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
           t="$(printf '%s' "$DOCKERHUB_TOKEN" | tr -d '\r\n')"
           [ -n "$t" ] || { echo "::error::Missing secret DOCKERHUB_TOKEN"; exit 1; }
           printf '%s' "$t" | docker login docker.io -u "$u" --password-stdin
@@ -166,7 +169,7 @@ jobs:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
-          u="$(printf '%s' "$DOCKERHUB_USERNAME" | tr -d '[:space:]')"
+          u="$(printf '%s' "$DOCKERHUB_USERNAME" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
           t="$(printf '%s' "$DOCKERHUB_TOKEN" | tr -d '\r\n')"
           # Credentials go through stdin into a 0600 file that the remote script deletes, never onto a command line.
           printf '%s\n%s\n' "$u" "$t" | ssh vps "umask 077 && cat > '$HOSTINGER_APP_DIR/.dockerhub.ci'"
