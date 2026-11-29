@@ -1,4 +1,4 @@
-# MyGateApp Admin — Phase 1
+# MyGateApp Admin — Phase 1-
 
 React admin dashboard for MyGateApp: platform administrators manage societies and their administrators; society
 administrators run towers and flats, residents, guards and gates, and follow visitors, deliveries, domestic staff,
