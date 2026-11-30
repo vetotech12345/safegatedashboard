@@ -1,5 +1,5 @@
 import { Ban, Lock } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { InlineAlert } from '@/components/feedback/States'
@@ -42,6 +42,30 @@ export function CommunityPage() {
 
   const data = query.data
   const rows = data?.clientPaged ? data.items.slice(list.page * list.size, (list.page + 1) * list.size) : data?.items
+
+  // Shared by the table's last column and the phone cards, so moderation works on every screen size.
+  const renderActions = useCallback(
+    (item: CommunityItem) => {
+      if (!canModerate) return null
+      const status = itemStatus(item)
+      if (item.kind === 'poll' && status === 'OPEN') {
+        return (
+          <Button size="sm" variant="outline" onClick={() => setClosing(item.poll)} aria-label={`Close poll early: ${item.poll.question}`}>
+            <Lock /> Close early
+          </Button>
+        )
+      }
+      if (item.kind === 'event' && status === 'UPCOMING') {
+        return (
+          <Button size="sm" variant="outline" onClick={() => setCancelling(item.event)} aria-label={`Cancel event: ${item.event.title}`}>
+            <Ban /> Cancel
+          </Button>
+        )
+      }
+      return null
+    },
+    [canModerate],
+  )
 
   const columns = useMemo<Columns<CommunityItem>>(
     () => [
@@ -90,28 +114,11 @@ export function CommunityPage() {
       col.display({
         id: 'actions',
         header: () => <span className="sr-only">Actions</span>,
-        cell: ({ row }) => {
-          const item = row.original
-          if (!canModerate) return null
-          const status = itemStatus(item)
-          return (
-            <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
-              {item.kind === 'poll' && status === 'OPEN' && (
-                <Button size="sm" variant="outline" onClick={() => setClosing(item.poll)} aria-label={`Close poll early: ${item.poll.question}`}>
-                  <Lock /> Close early
-                </Button>
-              )}
-              {item.kind === 'event' && status === 'UPCOMING' && (
-                <Button size="sm" variant="outline" onClick={() => setCancelling(item.event)} aria-label={`Cancel event: ${item.event.title}`}>
-                  <Ban /> Cancel
-                </Button>
-              )}
-            </div>
-          )
-        },
+        // stopPropagation: the row itself opens the detail drawer.
+        cell: ({ row }) => <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>{renderActions(row.original)}</div>,
       }),
     ],
-    [canModerate],
+    [renderActions],
   )
 
   const pagination = data && {
@@ -162,6 +169,7 @@ export function CommunityPage() {
             <p className="text-xs text-muted-foreground">
               {item.kind === 'poll' ? `Poll · ${totalVotes(item.poll)} votes` : `Event · ${item.event.goingCount} going · ${formatDateTime(item.event.startsAt)}`}
             </p>
+            {renderActions(item) && <div className="mt-2">{renderActions(item)}</div>}
           </div>
         )}
       />

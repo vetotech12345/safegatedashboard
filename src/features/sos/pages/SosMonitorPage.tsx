@@ -1,5 +1,5 @@
 import { CheckCheck, CircleCheck } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { StatusBadge } from '@/components/feedback/StatusBadge'
@@ -38,12 +38,31 @@ export function SosMonitorPage() {
     if (arrivals > 0) play()
   }, [arrivals, play])
 
+  const ackMutate = acknowledge.mutate
+  // Shared by the table's last column and the phone cards, so the actions exist on every screen size.
+  const renderActions = useCallback(
+    (a: EmergencyAlert) =>
+      canManage ? (
+        <div className="flex justify-end gap-2">
+          {a.status === 'RAISED' && (
+            <Button
+              size="sm"
+              variant="destructive"
+              onClick={() => ackMutate(a.id, { onSuccess: () => toast.success(`Alert from ${a.flat.label} acknowledged`), onError: (e) => toast.error(errorMessage(e)) })}
+              aria-label={`Acknowledge alert from ${a.flat.label}`}
+            >
+              <CheckCheck /> Acknowledge
+            </Button>
+          )}
+          <Button size="sm" variant="outline" onClick={() => setResolving(a)} aria-label={`Resolve alert from ${a.flat.label}`}>
+            <CircleCheck /> Resolve
+          </Button>
+        </div>
+      ) : null,
+    [ackMutate, canManage],
+  )
+
   const columns = useMemo<Columns<EmergencyAlert>>(() => {
-    const onAcknowledge = (a: EmergencyAlert) =>
-      acknowledge.mutate(a.id, {
-        onSuccess: () => toast.success(`Alert from ${a.flat.label} acknowledged`),
-        onError: (e) => toast.error(errorMessage(e)),
-      })
     return [
       col.accessor((a) => a.flat.label, { id: 'flat', header: 'Flat', cell: ({ getValue }) => <span className="font-medium text-heading">{getValue()}</span> }),
       col.accessor((a) => a.raisedBy.name, { id: 'resident', header: 'Resident' }),
@@ -73,22 +92,10 @@ export function SosMonitorPage() {
       col.display({
         id: 'actions',
         header: () => <span className="sr-only">Actions</span>,
-        cell: ({ row }) =>
-          canManage ? (
-            <div className="flex justify-end gap-2" onClick={(e) => e.stopPropagation()}>
-              {row.original.status === 'RAISED' && (
-                <Button size="sm" variant="destructive" onClick={() => onAcknowledge(row.original)} aria-label={`Acknowledge alert from ${row.original.flat.label}`}>
-                  <CheckCheck /> Acknowledge
-                </Button>
-              )}
-              <Button size="sm" variant="outline" onClick={() => setResolving(row.original)} aria-label={`Resolve alert from ${row.original.flat.label}`}>
-                <CircleCheck /> Resolve
-              </Button>
-            </div>
-          ) : null,
+        cell: ({ row }) => renderActions(row.original),
       }),
     ]
-  }, [acknowledge, canManage])
+  }, [renderActions])
 
   return (
     <>
@@ -121,8 +128,9 @@ export function SosMonitorPage() {
               <StatusBadge status={a.status} labels={EMERGENCY_STATUS_LABELS} />
             </div>
             <p className="text-xs text-muted-foreground">
-              {a.raisedBy.name} · {a.raisedBy.mobile ?? '—'} · open <Elapsed since={a.raisedAt} />
+              {a.raisedBy.name} · {a.raisedBy.mobile ? <a className="text-primary underline" href={`tel:${a.raisedBy.mobile}`}>{a.raisedBy.mobile}</a> : '—'} · open <Elapsed since={a.raisedAt} />
             </p>
+            <div className="mt-2">{renderActions(a)}</div>
           </div>
         )}
       />

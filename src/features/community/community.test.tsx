@@ -160,6 +160,20 @@ describe('polls & events: moderation', () => {
     await waitFor(() => expect(within(screen.getByText(QUESTION, { selector: 'td *' }).closest('tr')!).getByText('Open')).toBeInTheDocument())
   })
 
+  it('offers close early and cancel on phone-sized screens too', async () => {
+    const width = window.innerWidth
+    window.innerWidth = 375
+    try {
+      await signInAs(DEMO.greenwoodAdmin)
+      renderPage()
+      expect(await screen.findByRole('button', { name: `Close poll early: ${QUESTION}` })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Cancel event: Kids drawing workshop' })).toBeInTheDocument()
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    } finally {
+      window.innerWidth = width
+    }
+  })
+
   it('cancels an event only with a reason', async () => {
     await signInAs(DEMO.greenwoodAdmin)
     const cancel = vi.spyOn(eventsApi, 'cancel')

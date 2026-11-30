@@ -158,6 +158,23 @@ describe('SOS monitor: active alerts', () => {
     expect(db.sos.alerts.find((a) => a.id === open.id)).toMatchObject({ status: 'RESOLVED', closingNote: 'Technician freed the resident' })
   })
 
+  it('offers acknowledge and resolve on phone-sized screens too', async () => {
+    const width = window.innerWidth
+    window.innerWidth = 375
+    try {
+      await signInAs(DEMO.greenwoodAdmin)
+      renderPage()
+      await screen.findAllByRole('button', { name: /^Resolve alert from/ })
+      const cards = screen.getAllByRole('button', { name: /^Resolve alert from/ }).map((b) => b.closest('li')!)
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+      expect(cards.every(Boolean)).toBe(true)
+      expect(cards.some((c) => within(c).queryByRole('button', { name: /^Acknowledge alert from/ }))).toBe(true)
+      expect(within(cards[0]).getAllByRole('link')[0].getAttribute('href')).toMatch(/^tel:/)
+    } finally {
+      window.innerWidth = width
+    }
+  })
+
   it('remembers the alarm sound choice', async () => {
     await signInAs(DEMO.greenwoodAdmin)
     const user = userEvent.setup()
