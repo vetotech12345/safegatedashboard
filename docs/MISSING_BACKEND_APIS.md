@@ -133,6 +133,30 @@ Also needed: permission codes (the dashboard uses the placeholders `EMERGENCY_AL
 from `src/utils/permissions.ts` § PROPOSED), a `EMERGENCY_ALERT` notification `referenceType`, and an `EMERGENCY_ALERT`
 notification to the society's admins when an alert is raised. Without push for the web, the monitor polls every 10 s.
 
+### 15. Polls and events: admin moderation
+
+The dashboard's moderation page (`/society/community`) runs on the mock only. It uses the Flutter app's **proposed**
+contract (`docs/API_INTEGRATION.md` § Polls, § Events), which says "Residents only", lets only the poll's creator close
+it and only the organizer cancel an event (with no body). The dashboard needs these **additions**:
+
+| Method | Path | Admin rule needed |
+| --- | --- | --- |
+| GET | `/api/v1/polls?scope=OPEN\|CLOSED&page=&size=` | `SOCIETY_ADMIN` of the `X-Society-Id` society sees every poll. Same sort as the contract. `myOptionId` is `null` for admins |
+| GET | `/api/v1/polls/{id}` | Same scope; 404 `POLL_NOT_FOUND` for another society's poll |
+| POST | `/api/v1/polls/{id}/close` | Allowed for admins (not only the creator). 409 `POLL_CLOSED` when already closed. Sets `closedEarlyAt` and the new `closedEarlyBy`; results are kept |
+| GET | `/api/v1/events?scope=UPCOMING\|PAST&page=&size=` | Admins see every event of the society. `myPeople` is `null` for admins |
+| GET | `/api/v1/events/{id}` | Same scope; 404 `EVENT_NOT_FOUND` |
+| POST | `/api/v1/events/{id}/cancel` | Allowed for admins. **New body** `{ "reason": string }`, required for admins (1–200 chars; 400 `VALIDATION_FAILED` on `reason`). 409 `EVENT_CANCELLED` / `EVENT_OVER`. Notifies the organizer and everyone who RSVP'd with the reason |
+
+New response fields (on top of the contract's):
+
+- `Poll.closedEarlyBy: { id, name } | null`
+- `SocietyEvent.rsvpCount: number` (households that RSVP'd; `goingCount` counts people), `cancelledAt`, `cancelledBy: { id, name } | null`, `cancellationReason`
+
+There is no combined endpoint: the "All" tab loads up to 5 pages of 100 from each of the four scopes and pages them in
+the browser. A `GET /api/v1/community?state=&page=&size=` (polls and events in one page) would remove that.
+Placeholder permission codes: `COMMUNITY_VIEW`, `COMMUNITY_MODERATE` (`src/utils/permissions.ts` § PROPOSED).
+
 ## Not a gap (by design)
 
 - **Admin approval of visitors or deliveries**: the backend only lets residents decide and guards record movements.

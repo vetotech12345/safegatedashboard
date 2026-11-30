@@ -31,6 +31,9 @@ export function notificationLink(n: Pick<AppNotification, 'referenceType' | 'ref
     // Proposed SOS contract: the monitor lists every open alert.
     case 'EMERGENCY_ALERT':
       return '/society/sos'
+    case 'POLL':
+    case 'EVENT':
+      return '/society/community'
     default:
       return null
   }

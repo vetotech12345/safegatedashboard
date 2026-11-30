@@ -8,6 +8,7 @@ import type { ActiveStatus, TimelineEvent } from '@/types/api'
 import type { NotificationReferenceType } from '@/features/notifications/api'
 import type { ParkingState } from './parkingDb'
 import type { SosState } from './sosDb'
+import type { CommunityState } from './communityDb'
 
 export interface UserRow {
   id: string
@@ -315,6 +316,8 @@ export interface MockDb {
   parking: ParkingState
   /** SOS / emergency alerts (proposed contract). */
   sos: SosState
+  /** Polls and society events (proposed contract). */
+  community: CommunityState
 }
 
-export const MOCK_DB_VERSION = 6
+export const MOCK_DB_VERSION = 7

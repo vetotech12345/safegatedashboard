@@ -28,6 +28,7 @@ import {
   UserRound,
   UserRoundCheck,
   Users,
+  Vote,
   Warehouse,
   type LucideIcon,
 } from 'lucide-react'
@@ -76,6 +77,7 @@ export const societyNav: NavSection = {
     { label: 'Domestic Help', to: '/society/domestic-help', icon: Boxes, permission: 'STAFF_VIEW', keywords: 'maid cook driver staff attendance' },
     { label: 'Complaints', to: '/society/complaints', icon: MessageSquareWarning, permission: 'COMPLAINT_MANAGE', keywords: 'tickets issues helpdesk' },
     { label: 'Notices', to: '/society/notices', icon: Megaphone, permission: 'NOTICE_MANAGE', keywords: 'announcements circulars' },
+    { label: 'Polls & events', to: '/society/community', icon: Vote, permission: 'COMMUNITY_VIEW', keywords: 'poll vote survey event rsvp festival meeting moderation' },
     { label: 'Reports', to: '/society/reports', icon: ClipboardList, permission: 'REPORT_VIEW', keywords: 'analytics export csv' },
     { label: 'Users & Permissions', to: '/society/users', icon: UserCog, permission: 'SOCIETY_VIEW', keywords: 'admins roles' },
     { label: 'Audit log', to: '/society/audit', icon: History, permission: 'AUDIT_VIEW', keywords: 'activity history changes' },

@@ -17,6 +17,8 @@ export type NotificationReferenceType =
   | 'PARKING_PAYMENT'
   /** Proposed (SOS contract, not in the backend yet). */
   | 'EMERGENCY_ALERT'
+  | 'POLL'
+  | 'EVENT'
 
 /** notifications/dto/NotificationResponse */
 export interface AppNotification {
