@@ -28,7 +28,8 @@ export function AmenitiesPage() {
   const canManage = can('AMENITY_MANAGE')
   const navigate = useNavigate()
   const list = useListParams()
-  const status = list.filters.status as ActiveStatus | undefined
+  const raw = list.filters.status
+  const status: ActiveStatus | undefined = raw === 'ACTIVE' || raw === 'INACTIVE' ? raw : undefined
   const amenities = useAmenities({ status, page: list.page, size: list.size })
   const setStatus = useSetAmenityStatus()
   const remove = useDeleteAmenity()

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { minutesOf, SLOT_LENGTHS } from './slots'
-import type { AmenityRequest, DayOfWeek } from './types'
+import type { AmenityRequest } from './types'
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
 const AMOUNT_RE = /^\d{1,8}(\.\d{1,2})?$/
@@ -34,7 +34,7 @@ export function toAmenityRequest(v: AmenityForm): AmenityRequest {
     name: v.name.trim(),
     description: v.description.trim() || null,
     capacity: Number(v.capacity),
-    openDays: v.openDays as DayOfWeek[],
+    openDays: v.openDays,
     openTime: v.openTime,
     closeTime: v.closeTime,
     slotMinutes: Number(v.slotMinutes),

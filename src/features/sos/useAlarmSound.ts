@@ -6,7 +6,8 @@ type AudioContextClass = typeof AudioContext
 
 function audioContextClass(): AudioContextClass | null {
   if (typeof window === 'undefined') return null
-  const w = window as Window & { webkitAudioContext?: AudioContextClass }
+  // Older Safari only has the prefixed constructor.
+  const w: Window & { webkitAudioContext?: AudioContextClass } = window
   return window.AudioContext ?? w.webkitAudioContext ?? null
 }
 

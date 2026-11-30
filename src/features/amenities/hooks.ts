@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSocietyStore } from '@/store/societyStore'
 import { amenitiesApi, bookingsApi } from './api'
 import type { AmenityListQuery, AmenityRequest, AmenityStatusRequest, BlackoutDate, BookingListQuery, RejectBookingRequest } from './types'
@@ -27,8 +27,9 @@ export function useAmenity(id: string | undefined) {
   const societyId = useSocietyId()
   return useQuery({
     queryKey: amenityKeys.detail(societyId, id ?? ''),
-    queryFn: ({ signal }) => amenitiesApi.get(id!, signal),
-    enabled: !!id && !!societyId,
+    // skipToken: no request (and no non-null assertion) until there is an id.
+    queryFn: id ? ({ signal }) => amenitiesApi.get(id, signal) : skipToken,
+    enabled: !!societyId,
   })
 }
 
@@ -36,8 +37,8 @@ export function useAmenitySlots(id: string | undefined, date: string) {
   const societyId = useSocietyId()
   return useQuery({
     queryKey: amenityKeys.slots(societyId, id ?? '', date),
-    queryFn: ({ signal }) => amenitiesApi.slots(id!, date, signal),
-    enabled: !!id && !!societyId && !!date,
+    queryFn: id && date ? ({ signal }) => amenitiesApi.slots(id, date, signal) : skipToken,
+    enabled: !!societyId,
   })
 }
 

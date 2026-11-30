@@ -39,6 +39,7 @@ const sos = () => import('@/features/sos/pages')
 const community = () => import('@/features/community/pages')
 const passes = () => import('@/features/passes/pages')
 const amenities = () => import('@/features/amenities/pages')
+const billing = () => import('@/features/billing/pages')
 // Vehicles & parking: one chunk per page group.
 const parkingOverview = () => import('@/features/parking/pages/ParkingOverviewPage')
 const parkingVehicles = () => import('@/features/parking/pages/VehiclesPages')
@@ -200,6 +201,18 @@ export const routes: RouteObject[] = [
                       { index: true, ...page(amenities, 'AmenitiesPage') },
                       { path: 'bookings', ...page(amenities, 'BookingsPage', 'Bookings') },
                       { path: ':id', ...page(amenities, 'AmenityDetailPage', 'Details') },
+                    ],
+                  },
+                  {
+                    // Maintenance billing (contract proposed by the dashboard: docs/contracts/billing.md).
+                    path: 'billing',
+                    element: <RequirePermission permission="BILLING_VIEW" />,
+                    handle: { crumb: 'Maintenance billing' } satisfies RouteHandle,
+                    children: [
+                      { index: true, ...page(billing, 'BillsPage') },
+                      { path: 'generate', ...page(billing, 'GenerateBillsPage', 'Generate bills') },
+                      { path: 'settings', ...page(billing, 'RateConfigPage', 'Rates') },
+                      { path: 'defaulters', ...page(billing, 'DefaultersPage', 'Defaulters') },
                     ],
                   },
                   { path: 'towers', ...page(towers, 'TowersPage', 'Towers & Flats') },

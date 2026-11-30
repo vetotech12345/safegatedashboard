@@ -37,3 +37,36 @@ export function formatAmount(amount: string | number | null | undefined, currenc
   if (amount === null || amount === undefined || amount === '') return fallback
   return formatMoney({ amount: String(amount), currency }, fallback)
 }
+
+// ---------------------------------------------------------------- integer paise (exact client-side arithmetic)
+// Amounts arrive as decimal strings ("2500.00"). Anything the dashboard adds, subtracts or compares is converted to
+// integer paise first, never to a float: "0.10" + "0.20" must be exactly "0.30".
+
+const AMOUNT_RE = /^(-)?(\d+)(?:\.(\d{1,2}))?$/
+
+/** "1234.5" → 123450, "-3.07" → -307. Exact (string parsing, no parseFloat). Throws on anything else. */
+export function toPaise(amount: string): number {
+  const m = AMOUNT_RE.exec(amount.trim())
+  if (!m) throw new Error(`Not a money amount: "${amount}"`)
+  const paise = Number(m[2]) * 100 + Number((m[3] ?? '').padEnd(2, '0'))
+  if (!Number.isSafeInteger(paise)) throw new Error(`Amount too large: "${amount}"`)
+  return m[1] ? -paise : paise
+}
+
+/** 123450 → "1234.50" (the API's decimal-string form). */
+export function fromPaise(paise: number): string {
+  if (!Number.isSafeInteger(paise)) throw new Error(`Paise must be a whole number: ${paise}`)
+  const abs = Math.abs(paise)
+  return `${paise < 0 ? '-' : ''}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`
+}
+
+/** True when the text is a valid non-negative amount with at most 2 decimals ("2500", "2500.5"). */
+export const isAmount = (text: string) => /^\d{1,10}(\.\d{1,2})?$/.test(text.trim())
+
+export const moneyFromPaise = (paise: number, currency = 'INR'): Money => ({ amount: fromPaise(paise), currency })
+
+/** Formats integer paise with the shared formatter. */
+export const formatPaise = (paise: number, currency = 'INR') => formatMoney(moneyFromPaise(paise, currency))
+
+/** Exact sum of server amounts, in paise. */
+export const sumPaise = (values: (Money | null | undefined)[]) => values.reduce((sum, m) => sum + (m ? toPaise(m.amount) : 0), 0)

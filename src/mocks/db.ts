@@ -11,6 +11,7 @@ import type { SosState } from './sosDb'
 import type { CommunityState } from './communityDb'
 import type { PassesState } from './passesDb'
 import type { AmenitiesState } from './amenitiesDb'
+import type { BillingState } from './billingDb'
 
 export interface UserRow {
   id: string
@@ -324,6 +325,8 @@ export interface MockDb {
   passes: PassesState
   /** Amenity booking (contract proposed in docs/contracts/amenities.md). */
   amenities: AmenitiesState
+  /** Maintenance billing (contract proposed in docs/contracts/billing.md). Amounts in integer paise. */
+  billing: BillingState
 }
 
-export const MOCK_DB_VERSION = 9
+export const MOCK_DB_VERSION = 10

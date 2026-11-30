@@ -35,7 +35,7 @@ export function BookingsPage() {
   const { can } = useAccess()
   const canDecide = can('AMENITY_BOOKING_MANAGE')
   const list = useListParams()
-  const tab = TABS.some((t) => t.id === list.filters.tab) ? (list.filters.tab as BookingStatus | 'ALL') : 'PENDING'
+  const tab = TABS.find((t) => t.id === list.filters.tab)?.id ?? 'PENDING'
   const { amenityId, from, to } = list.filters
   const bookings = useBookings({ status: tab === 'ALL' ? undefined : tab, amenityId, from, to, page: list.page, size: list.size })
   const amenities = useAmenities({ size: 100 })

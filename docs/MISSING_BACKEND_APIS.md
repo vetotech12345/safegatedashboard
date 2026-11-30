@@ -196,6 +196,15 @@ queue with approve / reject, the double-booking guard (`SLOT_FULL`, checked in t
 "deactivate, never hard-delete" for amenities with booking history. The dashboard runs it on the mock only. Please
 review it with the Flutter team before building it.
 
+### 18. Maintenance billing (new feature)
+
+No part of this exists in the backend or the Flutter app. The dashboard team wrote a proposed contract in
+[contracts/billing.md](contracts/billing.md): rate configuration (per flat / per sq ft), a month preview, **idempotent**
+month runs (unique flat + period, plus `Idempotency-Key`), bills with partial payments capped at the balance, and a
+defaulters report with ageing buckets. Money stays the `Money` decimal-string DTO on the wire; the dashboard does all of
+its own arithmetic in integer paise (`src/utils/money.ts`). The dashboard runs it on the mock only. Please review it with
+the Flutter team before building it.
+
 ## Not a gap (by design)
 
 - **Admin approval of visitors or deliveries**: the backend only lets residents decide and guards record movements.

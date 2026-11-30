@@ -156,7 +156,7 @@ export function CommunityPage() {
         isFetching={query.isFetching}
         error={query.error}
         onRetry={() => query.refetch()}
-        emptyTitle={view === 'ALL' ? 'No polls or events yet' : `No ${COMMUNITY_VIEWS.find((v) => v.id === view)!.label.toLowerCase()}`}
+        emptyTitle={view === 'ALL' ? 'No polls or events yet' : `No ${COMMUNITY_VIEWS.find((v) => v.id === view)?.label.toLowerCase() ?? 'items'}`}
         emptyDescription="Residents create polls and events in the mobile app."
         onRowClick={setSelected}
         pagination={pagination}
