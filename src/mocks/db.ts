@@ -9,6 +9,7 @@ import type { NotificationReferenceType } from '@/features/notifications/api'
 import type { ParkingState } from './parkingDb'
 import type { SosState } from './sosDb'
 import type { CommunityState } from './communityDb'
+import type { PassesState } from './passesDb'
 
 export interface UserRow {
   id: string
@@ -318,6 +319,8 @@ export interface MockDb {
   sos: SosState
   /** Polls and society events (proposed contract). */
   community: CommunityState
+  /** Gate passes and kid exit passes (proposed contract). */
+  passes: PassesState
 }
 
-export const MOCK_DB_VERSION = 7
+export const MOCK_DB_VERSION = 8

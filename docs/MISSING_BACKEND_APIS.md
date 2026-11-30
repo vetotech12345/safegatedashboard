@@ -157,6 +157,37 @@ There is no combined endpoint: the "All" tab loads up to 5 pages of 100 from eac
 the browser. A `GET /api/v1/community?state=&page=&size=` (polls and events in one page) would remove that.
 Placeholder permission codes: `COMMUNITY_VIEW`, `COMMUNITY_MODERATE` (`src/utils/permissions.ts` § PROPOSED).
 
+### 16. Gate passes and kid exit passes: admin log
+
+The dashboard's read-only log (`/society/passes`) runs on the mock only, against the Flutter app's **proposed**
+contract (`docs/API_INTEGRATION.md` § Gate passes, § Kid exit passes). That contract gives read access to residents
+(their flats) and guards (the society) only, and its lists filter by `scope` alone.
+
+Needed for admins (read-only; no admin action on a pass is wanted):
+
+| Method | Path | Admin rule needed |
+| --- | --- | --- |
+| GET | `/api/v1/gate-passes?scope=CURRENT\|PAST&page=&size=` | `SOCIETY_ADMIN` of the `X-Society-Id` society sees every pass of that society |
+| GET | `/api/v1/gate-passes/{id}` | Same scope; 404 `GATE_PASS_NOT_FOUND` for another society's pass |
+| GET | `/api/v1/kid-exit-passes?scope=CURRENT\|PAST&page=&size=` | Same, all flats of the society |
+| GET | `/api/v1/kid-exit-passes/{id}` | Same scope; 404 `KID_PASS_NOT_FOUND` |
+
+Responses: the contract's `GatePass` / `KidExitPass` unchanged.
+
+**Filters the contract does not have.** The dashboard loads every page of both scopes (up to 1,000 passes each) and
+filters in the browser, with a note on screen. For larger societies, please add to both list endpoints:
+
+| Param | Meaning |
+| --- | --- |
+| `from`, `to` (`LocalDate`, inclusive) | Validity window overlaps the range |
+| `flatId` | One flat |
+| `status` | Any status value of that pass type (also beyond the CURRENT / PAST split) |
+| `purpose` (gate passes) / `accompanied=true\|false` (kid passes) | Pass type |
+| `q` | Code, carrier, vehicle, item, child or companion |
+
+and a server-side export, e.g. `GET /api/v1/gate-passes.csv?<same filters>` (see #13). Placeholder permission code:
+`GATE_PASS_LOG_VIEW` (`src/utils/permissions.ts` § PROPOSED).
+
 ## Not a gap (by design)
 
 - **Admin approval of visitors or deliveries**: the backend only lets residents decide and guards record movements.

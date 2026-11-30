@@ -59,6 +59,8 @@ const TONES: Record<string, BadgeTone> = {
   // polls & events (proposed contract)
   UPCOMING: 'primary',
   PAST: 'neutral',
+  // gate & kid passes (proposed contract)
+  RETURNED: 'success',
 }
 
 export function statusTone(status: string | null | undefined): BadgeTone {

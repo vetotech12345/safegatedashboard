@@ -11,6 +11,8 @@ import { emptySosState } from './sosDb'
 import { seedSos } from './sosSeed'
 import { emptyCommunityState } from './communityDb'
 import { seedCommunity } from './communitySeed'
+import { emptyPassesState } from './passesDb'
+import { seedPasses } from './passesSeed'
 import { createRandom, type Random } from './prng'
 
 const FIRST = ['Aditya', 'Ananya', 'Arjun', 'Diya', 'Ishaan', 'Kavya', 'Meera', 'Nikhil', 'Pooja', 'Rahul', 'Riya', 'Sanjay', 'Shreya', 'Tanvi', 'Varun', 'Yash', 'Zoya', 'Harsh', 'Neel', 'Aisha', 'Kunal', 'Ritika', 'Vivek', 'Sana', 'Dev', 'Anjali', 'Rohit', 'Swati', 'Gaurav', 'Nisha']
@@ -114,6 +116,7 @@ export function createSeed(now: Date = new Date()): MockDb {
     parking: emptyParkingState(nowMs),
     sos: emptySosState(),
     community: emptyCommunityState(),
+    passes: emptyPassesState(),
   }
 
   // ------------------------------------------------------------ helpers
@@ -917,6 +920,7 @@ export function createSeed(now: Date = new Date()): MockDb {
   seedParking(db, now)
   seedSos(db, now)
   seedCommunity(db, now)
+  seedPasses(db, now)
 
   db.audit.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
   return db

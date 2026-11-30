@@ -37,6 +37,7 @@ const settings = () => import('@/features/settings/pages')
 const notifications = () => import('@/features/notifications/pages')
 const sos = () => import('@/features/sos/pages')
 const community = () => import('@/features/community/pages')
+const passes = () => import('@/features/passes/pages')
 // Vehicles & parking: one chunk per page group.
 const parkingOverview = () => import('@/features/parking/pages/ParkingOverviewPage')
 const parkingVehicles = () => import('@/features/parking/pages/VehiclesPages')
@@ -182,6 +183,12 @@ export const routes: RouteObject[] = [
                     path: 'community',
                     element: <RequirePermission permission="COMMUNITY_VIEW" />,
                     children: [{ index: true, ...page(community, 'CommunityPage', 'Polls & events') }],
+                  },
+                  {
+                    // Gate pass & kid exit pass log (proposed contract, mock-first, read-only).
+                    path: 'passes',
+                    element: <RequirePermission permission="GATE_PASS_LOG_VIEW" />,
+                    children: [{ index: true, ...page(passes, 'PassesPage', 'Gate & kid passes') }],
                   },
                   { path: 'towers', ...page(towers, 'TowersPage', 'Towers & Flats') },
                   {
