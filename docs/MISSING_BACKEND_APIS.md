@@ -188,6 +188,14 @@ filters in the browser, with a note on screen. For larger societies, please add 
 and a server-side export, e.g. `GET /api/v1/gate-passes.csv?<same filters>` (see #13). Placeholder permission code:
 `GATE_PASS_LOG_VIEW` (`src/utils/permissions.ts` § PROPOSED).
 
+### 17. Amenity booking (new feature)
+
+No part of this exists in the backend or the Flutter app. The dashboard team wrote a full proposed contract in
+[contracts/amenities.md](contracts/amenities.md): amenities with time-slot configuration and blackout dates, a booking
+queue with approve / reject, the double-booking guard (`SLOT_FULL`, checked in the same transaction as the update), and
+"deactivate, never hard-delete" for amenities with booking history. The dashboard runs it on the mock only. Please
+review it with the Flutter team before building it.
+
 ## Not a gap (by design)
 
 - **Admin approval of visitors or deliveries**: the backend only lets residents decide and guards record movements.

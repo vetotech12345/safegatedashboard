@@ -38,6 +38,7 @@ const notifications = () => import('@/features/notifications/pages')
 const sos = () => import('@/features/sos/pages')
 const community = () => import('@/features/community/pages')
 const passes = () => import('@/features/passes/pages')
+const amenities = () => import('@/features/amenities/pages')
 // Vehicles & parking: one chunk per page group.
 const parkingOverview = () => import('@/features/parking/pages/ParkingOverviewPage')
 const parkingVehicles = () => import('@/features/parking/pages/VehiclesPages')
@@ -189,6 +190,17 @@ export const routes: RouteObject[] = [
                     path: 'passes',
                     element: <RequirePermission permission="GATE_PASS_LOG_VIEW" />,
                     children: [{ index: true, ...page(passes, 'PassesPage', 'Gate & kid passes') }],
+                  },
+                  {
+                    // Amenity booking (contract proposed by the dashboard: docs/contracts/amenities.md).
+                    path: 'amenities',
+                    element: <RequirePermission permission="AMENITY_VIEW" />,
+                    handle: { crumb: 'Amenities' } satisfies RouteHandle,
+                    children: [
+                      { index: true, ...page(amenities, 'AmenitiesPage') },
+                      { path: 'bookings', ...page(amenities, 'BookingsPage', 'Bookings') },
+                      { path: ':id', ...page(amenities, 'AmenityDetailPage', 'Details') },
+                    ],
                   },
                   { path: 'towers', ...page(towers, 'TowersPage', 'Towers & Flats') },
                   {

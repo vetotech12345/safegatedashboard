@@ -3,7 +3,7 @@
  * vehicle/dto/VehicleDtos, parking/dto/ParkingDtos + ParkingRefs, parkingpayment/dto/PaymentDtos,
  * parkingreport/dto/ParkingReportDtos (backend migration V9).
  */
-import type { ActiveStatus, FlatRef, GateRef, Instant, LocalDate, Page, SocietyRef, TimelineEvent, UUID } from '@/types/api'
+import type { ActiveStatus, FlatRef, GateRef, Instant, LocalDate, Money, Page, SocietyRef, TimelineEvent, UUID } from '@/types/api'
 
 // ---------------------------------------------------------------- enums
 
@@ -40,11 +40,8 @@ export const VEHICLE_TYPES: VehicleType[] = ['CAR', 'BIKE', 'SCOOTER', 'OTHER']
 
 // ---------------------------------------------------------------- refs
 
-/** Decimal string with two places + ISO 4217 code. Never parsed for arithmetic in the UI. */
-export interface Money {
-  amount: string
-  currency: string
-}
+/** Shared money DTO (moved to types/api.ts; re-exported so parking imports keep working). */
+export type { Money } from '@/types/api'
 export interface AreaRef {
   id: UUID
   name: string

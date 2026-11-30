@@ -34,6 +34,8 @@ export function notificationLink(n: Pick<AppNotification, 'referenceType' | 'ref
     case 'POLL':
     case 'EVENT':
       return '/society/community'
+    case 'AMENITY_BOOKING':
+      return '/society/amenities/bookings'
     default:
       return null
   }

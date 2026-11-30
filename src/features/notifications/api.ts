@@ -19,6 +19,7 @@ export type NotificationReferenceType =
   | 'EMERGENCY_ALERT'
   | 'POLL'
   | 'EVENT'
+  | 'AMENITY_BOOKING'
 
 /** notifications/dto/NotificationResponse */
 export interface AppNotification {

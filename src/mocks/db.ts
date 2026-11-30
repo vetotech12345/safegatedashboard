@@ -10,6 +10,7 @@ import type { ParkingState } from './parkingDb'
 import type { SosState } from './sosDb'
 import type { CommunityState } from './communityDb'
 import type { PassesState } from './passesDb'
+import type { AmenitiesState } from './amenitiesDb'
 
 export interface UserRow {
   id: string
@@ -321,6 +322,8 @@ export interface MockDb {
   community: CommunityState
   /** Gate passes and kid exit passes (proposed contract). */
   passes: PassesState
+  /** Amenity booking (contract proposed in docs/contracts/amenities.md). */
+  amenities: AmenitiesState
 }
 
-export const MOCK_DB_VERSION = 8
+export const MOCK_DB_VERSION = 9

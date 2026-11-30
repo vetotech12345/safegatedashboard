@@ -49,6 +49,10 @@ export const PROPOSED_SOCIETY_ADMIN_PERMISSIONS = [
   'COMMUNITY_MODERATE',
   // Gate pass & kid exit pass log, read-only (MISSING_BACKEND_APIS #16)
   'GATE_PASS_LOG_VIEW',
+  // Amenity booking (docs/contracts/amenities.md)
+  'AMENITY_VIEW',
+  'AMENITY_MANAGE',
+  'AMENITY_BOOKING_MANAGE',
 ] as const
 
 const ALL_SOCIETY_ADMIN_PERMISSIONS = [...SOCIETY_ADMIN_PERMISSIONS, ...PROPOSED_SOCIETY_ADMIN_PERMISSIONS]
