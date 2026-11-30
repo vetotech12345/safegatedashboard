@@ -36,6 +36,18 @@ export const SOCIETY_ADMIN_PERMISSIONS = [
   'PARKING_REPORT_VIEW',
 ] as const
 
+/**
+ * PROPOSED codes for mock-first features the backend does not have yet. They are NOT in V8/V9: rename them to the
+ * backend's codes when its migration lands. Granted to society admins (and super admins in a society) like the rest.
+ */
+export const PROPOSED_SOCIETY_ADMIN_PERMISSIONS = [
+  // SOS / emergency alerts (docs/audit-dashboard.md §3, C5)
+  'EMERGENCY_ALERT_VIEW',
+  'EMERGENCY_ALERT_MANAGE',
+] as const
+
+const ALL_SOCIETY_ADMIN_PERMISSIONS = [...SOCIETY_ADMIN_PERMISSIONS, ...PROPOSED_SOCIETY_ADMIN_PERMISSIONS]
+
 export const PLATFORM_PERMISSIONS = [
   'PLATFORM_SOCIETY_CREATE',
   'PLATFORM_SOCIETY_STATUS',
@@ -45,7 +57,7 @@ export const PLATFORM_PERMISSIONS = [
   'PLATFORM_USER_STATUS',
 ] as const
 
-export type SocietyPermission = (typeof SOCIETY_ADMIN_PERMISSIONS)[number]
+export type SocietyPermission = (typeof SOCIETY_ADMIN_PERMISSIONS)[number] | (typeof PROPOSED_SOCIETY_ADMIN_PERMISSIONS)[number]
 export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number]
 export type Permission = SocietyPermission | PlatformPermission
 
@@ -115,11 +127,11 @@ export function permissionsFor(user: CurrentUser | null | undefined, societyId: 
   if (!user) return result
   if (isSuperAdmin(user)) {
     PLATFORM_PERMISSIONS.forEach((p) => result.add(p))
-    if (societyId) SOCIETY_ADMIN_PERMISSIONS.forEach((p) => result.add(p))
+    if (societyId) ALL_SOCIETY_ADMIN_PERMISSIONS.forEach((p) => result.add(p))
     return result
   }
   if (societyId && adminMemberships(user).some((m) => m.societyId === societyId)) {
-    SOCIETY_ADMIN_PERMISSIONS.forEach((p) => result.add(p))
+    ALL_SOCIETY_ADMIN_PERMISSIONS.forEach((p) => result.add(p))
   }
   return result
 }

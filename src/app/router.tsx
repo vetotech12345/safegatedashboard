@@ -35,6 +35,7 @@ const reports = () => import('@/features/reports/pages')
 const users = () => import('@/features/users/pages')
 const settings = () => import('@/features/settings/pages')
 const notifications = () => import('@/features/notifications/pages')
+const sos = () => import('@/features/sos/pages')
 // Vehicles & parking: one chunk per page group.
 const parkingOverview = () => import('@/features/parking/pages/ParkingOverviewPage')
 const parkingVehicles = () => import('@/features/parking/pages/VehiclesPages')
@@ -169,6 +170,12 @@ export const routes: RouteObject[] = [
                 children: [
                   { index: true, element: <Navigate to="/society/dashboard" replace /> },
                   { path: 'dashboard', ...page(dashboard, 'SocietyDashboardPage', 'Dashboard') },
+                  {
+                    // SOS monitor (proposed contract, mock-first).
+                    path: 'sos',
+                    element: <RequirePermission permission="EMERGENCY_ALERT_VIEW" />,
+                    children: [{ index: true, ...page(sos, 'SosMonitorPage', 'SOS alerts') }],
+                  },
                   { path: 'towers', ...page(towers, 'TowersPage', 'Towers & Flats') },
                   {
                     path: 'flats',

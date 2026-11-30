@@ -1,0 +1,1 @@
+export { SosMonitorPage } from './SosMonitorPage'

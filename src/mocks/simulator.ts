@@ -5,6 +5,7 @@ import { toLocalDateString } from '@/utils/format'
 import { flatRef } from './context'
 import type { MockDb, VisitorRow } from './db'
 import { simulateParking } from './parkingSimulator'
+import { simulateSos } from './sosSeed'
 import { newId } from './prng'
 
 const NAMES = ['Vikram Iyer', 'Ritu Saxena', 'Kabir Khanna', 'Anita Desai', 'Rajesh Nambiar', 'Pallavi Joshi', 'Sameer Bhatt', 'Gauri Kulkarni']
@@ -29,6 +30,7 @@ function onDutyGuard(db: MockDb, societyId: string) {
 
 export function simulate(db: MockDb, now = Date.now()) {
   simulateParking(db, now)
+  simulateSos(db, now)
   if (now < db.nextSimulationAt) return
   db.nextSimulationAt = now + 35_000 + Math.floor(Math.random() * 25_000)
   const society = db.societies.find((s) => s.code === 'GREENWOOD')

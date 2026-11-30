@@ -15,6 +15,8 @@ export type NotificationReferenceType =
   | 'PARKING_PERMIT'
   | 'PARKING_SESSION'
   | 'PARKING_PAYMENT'
+  /** Proposed (SOS contract, not in the backend yet). */
+  | 'EMERGENCY_ALERT'
 
 /** notifications/dto/NotificationResponse */
 export interface AppNotification {

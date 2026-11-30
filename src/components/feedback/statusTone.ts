@@ -52,6 +52,10 @@ const TONES: Record<string, BadgeTone> = {
   REFUNDED: 'neutral',
   WAIVED: 'accent',
   NOT_APPLICABLE: 'neutral',
+  // SOS (proposed contract)
+  RAISED: 'danger',
+  ACKNOWLEDGED: 'warning',
+  RESPONDING: 'primary',
 }
 
 export function statusTone(status: string | null | undefined): BadgeTone {

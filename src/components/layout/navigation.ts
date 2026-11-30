@@ -19,6 +19,7 @@ import {
   MessageSquareWarning,
   Receipt,
   Settings,
+  Siren,
   ShieldCheck,
   SlidersHorizontal,
   Tags,
@@ -66,6 +67,7 @@ export const societyNav: NavSection = {
   title: 'Society',
   items: [
     { label: 'Dashboard', to: '/society/dashboard', icon: LayoutDashboard, permission: 'REPORT_VIEW', keywords: 'home overview' },
+    { label: 'SOS alerts', to: '/society/sos', icon: Siren, permission: 'EMERGENCY_ALERT_VIEW', keywords: 'emergency panic alarm sos medical fire' },
     { label: 'Towers & Flats', to: '/society/towers', icon: Building, permission: 'STRUCTURE_MANAGE', matches: ['/society/flats'], keywords: 'wings floors units occupancy' },
     { label: 'Residents', to: '/society/residents', icon: Users, permission: 'RESIDENT_VIEW', keywords: 'owners tenants approvals family' },
     { label: 'Security Guards', to: '/society/guards', icon: ShieldCheck, permission: 'GUARD_MANAGE', matches: ['/society/gates'], keywords: 'gates shifts staff security' },

@@ -7,6 +7,7 @@ import type { AuditLog } from '@/features/reports/types'
 import type { ActiveStatus, TimelineEvent } from '@/types/api'
 import type { NotificationReferenceType } from '@/features/notifications/api'
 import type { ParkingState } from './parkingDb'
+import type { SosState } from './sosDb'
 
 export interface UserRow {
   id: string
@@ -312,6 +313,8 @@ export interface MockDb {
   complaintCounter: number
   /** Vehicles & parking (V9). */
   parking: ParkingState
+  /** SOS / emergency alerts (proposed contract). */
+  sos: SosState
 }
 
-export const MOCK_DB_VERSION = 5
+export const MOCK_DB_VERSION = 6

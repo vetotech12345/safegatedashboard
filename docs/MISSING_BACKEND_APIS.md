@@ -103,6 +103,36 @@ No WebSocket / SSE. The dashboard polls (visitors every 15 s, dashboard every 30
 CSV export is generated in the browser from pages already loaded (max 100 rows per page; reports export their full
 aggregated data). Proposed for large exports: `GET /api/v1/reports/{kind}.csv?from&to`.
 
+## Mock-first features (dashboard built against a proposed contract)
+
+### 14. Emergency alerts (SOS): admin access
+
+The dashboard's SOS monitor (`/society/sos`) runs on the mock only. It uses the paths of the Flutter app's
+**proposed** contract (`mygateappflutter` `docs/API_INTEGRATION.md` § Emergency alerts), which the backend does not
+implement yet, and needs these **additions** to it (that contract gives the actions to guards only):
+
+| Method | Path | Admin rule needed |
+| --- | --- | --- |
+| GET | `/api/v1/emergency-alerts?active=true\|false&page=&size=` | `SOCIETY_ADMIN` of the `X-Society-Id` society sees every alert of that society, newest first. `active=true` = `RAISED`, `ACKNOWLEDGED`, `RESPONDING` |
+| GET | `/api/v1/emergency-alerts/{id}` | Same scope; 404 `EMERGENCY_ALERT_NOT_FOUND` for another society's alert |
+| POST | `/api/v1/emergency-alerts/{id}/acknowledge` | Allowed for admins too. Only from `RAISED`, else 409 `ALERT_ALREADY_ACKNOWLEDGED`; closed alert 409 `ALERT_CLOSED`. Sets `acknowledgedBy {name, mobile}` and `acknowledgedAt` |
+| POST | `/api/v1/emergency-alerts/{id}/resolve` | Allowed for admins too. Body `{ "note": string }`, **required for admins** (1–200 chars, 400 `VALIDATION_FAILED` on `note`); closed alert 409 `ALERT_CLOSED`. Sets `status RESOLVED`, `closedAt`, `closingNote` |
+
+Response body (all four): the contract's `EmergencyAlert`
+
+```json
+{ "id": "uuid", "category": "MEDICAL|FIRE|SECURITY|LIFT_STUCK|ANIMAL|OTHER",
+  "status": "RAISED|ACKNOWLEDGED|RESPONDING|RESOLVED|CANCELLED",
+  "flat": { "id": "uuid", "tower": "A", "wing": null, "number": "1203", "label": "A-1203" },
+  "raisedBy": { "name": "…", "mobile": "98…" }, "raisedAt": "instant", "note": "…|null",
+  "acknowledgedBy": { "name": "…", "mobile": "…" } , "acknowledgedAt": "instant|null",
+  "closedAt": "instant|null", "closingNote": "…|null", "notifiedFamily": ["…"], "history": [TimelineEvent] }
+```
+
+Also needed: permission codes (the dashboard uses the placeholders `EMERGENCY_ALERT_VIEW` / `EMERGENCY_ALERT_MANAGE`
+from `src/utils/permissions.ts` § PROPOSED), a `EMERGENCY_ALERT` notification `referenceType`, and an `EMERGENCY_ALERT`
+notification to the society's admins when an alert is raised. Without push for the web, the monitor polls every 10 s.
+
 ## Not a gap (by design)
 
 - **Admin approval of visitors or deliveries**: the backend only lets residents decide and guards record movements.

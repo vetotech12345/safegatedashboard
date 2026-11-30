@@ -27,6 +27,7 @@ export function createQueryClient() {
 
 /** Polling intervals. The backend has no WebSocket/SSE, so live views poll. */
 export const POLL = {
+  sos: 10_000,
   visitors: 15_000,
   dashboard: 30_000,
   notifications: 60_000,

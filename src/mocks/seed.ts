@@ -7,6 +7,8 @@ import type { TimelineEvent } from '@/types/api'
 import { toLocalDateString } from '@/utils/format'
 import { MOCK_DB_VERSION, type FlatRow, type GateRow, type GuardRow, type MockDb, type ResidencyRow, type UserRow } from './db'
 import { emptyParkingState, seedParking } from './parkingSeed'
+import { emptySosState } from './sosDb'
+import { seedSos } from './sosSeed'
 import { createRandom, type Random } from './prng'
 
 const FIRST = ['Aditya', 'Ananya', 'Arjun', 'Diya', 'Ishaan', 'Kavya', 'Meera', 'Nikhil', 'Pooja', 'Rahul', 'Riya', 'Sanjay', 'Shreya', 'Tanvi', 'Varun', 'Yash', 'Zoya', 'Harsh', 'Neel', 'Aisha', 'Kunal', 'Ritika', 'Vivek', 'Sana', 'Dev', 'Anjali', 'Rohit', 'Swati', 'Gaurav', 'Nisha']
@@ -108,6 +110,7 @@ export function createSeed(now: Date = new Date()): MockDb {
     nextSimulationAt: nowMs + 40_000,
     complaintCounter: 1000,
     parking: emptyParkingState(nowMs),
+    sos: emptySosState(),
   }
 
   // ------------------------------------------------------------ helpers
@@ -909,6 +912,7 @@ export function createSeed(now: Date = new Date()): MockDb {
 
   // ------------------------------------------------------------ vehicles & parking (V9)
   seedParking(db, now)
+  seedSos(db, now)
 
   db.audit.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
   return db
