@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { InlineAlert } from '@/components/feedback/States'
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Input, Select } from '@/components/ui/input'
 import { FlatPicker } from '@/features/flats/components/FlatPicker'
+import { useResetOnOpen } from '@/hooks/useResetOnOpen'
 import { optionsFrom } from '@/types/labels'
 import { useCreateVehicle, useParkingSettings, useUpdateVehicle } from '../hooks'
 import { NUMBER_FORMAT_LABELS, VEHICLE_CATEGORY_LABELS, VEHICLE_TYPE_LABELS } from '../labels'
@@ -37,14 +38,13 @@ export function RegisterVehicleDialog({
 }) {
   const mutation = useCreateVehicle()
   const { options: typeOptions, settings } = useTypeOptions()
-  const [alert, setAlert] = useState<string | null>(null)
+  const [alert, setAlert] = useResetOnOpen<string | null>(open, null, [defaultCategory])
   const form = useForm<VehicleForm>({
     resolver: zodResolver(vehicleSchema),
     defaultValues: { registrationNumber: '', vehicleType: 'CAR', category: 'RESIDENT', flatId: '', ownerName: '', make: '', model: '', color: '', numberFormat: '' },
   })
   useEffect(() => {
     if (!open) return
-    setAlert(null)
     form.reset({ registrationNumber: '', vehicleType: 'CAR', category: defaultCategory, flatId: '', ownerName: '', make: '', model: '', color: '', numberFormat: '' })
   }, [open, defaultCategory, form])
   const category = useWatch({ control: form.control, name: 'category' })
@@ -125,11 +125,10 @@ export function RegisterVehicleDialog({
 export function EditVehicleDialog({ vehicle, open, onOpenChange }: { vehicle: Vehicle; open: boolean; onOpenChange: (open: boolean) => void }) {
   const mutation = useUpdateVehicle()
   const { options: typeOptions } = useTypeOptions()
-  const [alert, setAlert] = useState<string | null>(null)
+  const [alert, setAlert] = useResetOnOpen<string | null>(open, null, [vehicle])
   const form = useForm<EditVehicleForm>({ resolver: zodResolver(editVehicleSchema) })
   useEffect(() => {
     if (!open) return
-    setAlert(null)
     form.reset({ registrationNumber: vehicle.registrationNumber, vehicleType: vehicle.vehicleType, ownerName: vehicle.ownerName ?? '', make: vehicle.make ?? '', model: vehicle.model ?? '', color: vehicle.color ?? '' })
   }, [open, vehicle, form])
   const errors = form.formState.errors

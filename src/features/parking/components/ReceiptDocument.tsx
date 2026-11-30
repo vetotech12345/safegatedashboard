@@ -12,13 +12,13 @@ import { MoneyText, PaymentStatusBadge, Plate } from './ParkingBits'
 export function ReceiptDocument({ receipt, payment, session, society }: { receipt: Receipt; payment?: Payment | null; session?: ParkingSession | null; society?: Society | null }) {
   const address = society ? [society.addressLine1, society.addressLine2, society.city, society.state, society.pinCode].filter(Boolean).join(', ') : null
   const rows: [string, ReactNode][] = [
-    ['Receipt number', <span className="font-mono font-semibold">{receipt.receiptNumber}</span>],
+    ['Receipt number', <span key="receipt" className="font-mono font-semibold">{receipt.receiptNumber}</span>],
     ['Issued', formatDateTime(receipt.issuedAt)],
-    ['Vehicle', <Plate number={receipt.vehicleNumber} />],
+    ['Vehicle', <Plate key="vehicle" number={receipt.vehicleNumber} />],
     ...(receipt.payerName ? ([['Paid by', receipt.payerName]] as [string, ReactNode][]) : []),
     ...(session
       ? ([
-          ['Parking session', <span className="font-mono text-xs">{session.id.slice(0, 8).toUpperCase()}</span>],
+          ['Parking session', <span key="session" className="font-mono text-xs">{session.id.slice(0, 8).toUpperCase()}</span>],
           ['Entry', formatDateTime(session.entryAt)],
           ['Exit', session.exitAt ? formatDateTime(session.exitAt) : 'Still inside'],
           ['Duration', formatDuration(session.entryAt, session.exitAt)],
@@ -29,7 +29,7 @@ export function ReceiptDocument({ receipt, payment, session, society }: { receip
     ...(payment
       ? ([
           ['Payment method', payment.method ? PAYMENT_METHOD_LABELS[payment.method] : '—'],
-          ['Payment status', <PaymentStatusBadge status={payment.status} />],
+          ['Payment status', <PaymentStatusBadge key="status" status={payment.status} />],
           ['Payment date', formatDateTime(payment.paidAt)],
           ...(payment.reference ? ([['Reference', payment.reference]] as [string, ReactNode][]) : []),
         ] as [string, ReactNode][])

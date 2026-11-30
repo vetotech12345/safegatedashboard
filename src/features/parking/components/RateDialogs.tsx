@@ -8,6 +8,7 @@ import { FormField } from '@/components/forms/FormField'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Input, Select, Textarea } from '@/components/ui/input'
+import { useResetOnOpen } from '@/hooks/useResetOnOpen'
 import { optionsFrom } from '@/types/labels'
 import { useCreateRate, useParkingAreas, useParkingSettings, useQuote, useUpdateRate } from '../hooks'
 import { BILLING_UNIT_LABELS, RATE_APPLIES_TO_LABELS, VEHICLE_TYPE_LABELS } from '../labels'
@@ -29,11 +30,10 @@ export function RateFormDialog({ rate, open, onOpenChange }: { rate?: Rate | nul
   const update = useUpdateRate()
   const areas = useParkingAreas(false)
   const settings = useParkingSettings()
-  const [alert, setAlert] = useState<string | null>(null)
+  const [alert, setAlert] = useResetOnOpen<string | null>(open, null, [rate])
   const form = useForm<RateForm>({ resolver: zodResolver(rateSchema) })
   useEffect(() => {
     if (!open) return
-    setAlert(null)
     form.reset(
       rate
         ? {
@@ -155,52 +155,49 @@ export function RateFormDialog({ rate, open, onOpenChange }: { rate?: Rate | nul
 
 /** Fee preview from POST /parking/quotes (server pricing; the dashboard never calculates fees). */
 export function QuotePreviewDialog({ rate, onOpenChange }: { rate: Rate | null; onOpenChange: (open: boolean) => void }) {
-  const quote = useQuote()
-  const [from, setFrom] = useState('')
-  const [until, setUntil] = useState('')
-  const [vehicleType, setVehicleType] = useState<string>('')
-  const reset = quote.reset
-  useEffect(() => {
-    if (!rate) return
-    setFrom(localDateTimeIn(0))
-    setUntil(localDateTimeIn(rate.billingUnit === 'MONTHLY' ? 24 * 30 : rate.billingUnit === 'DAILY' ? 26 : 2.25))
-    setVehicleType(rate.vehicleType ?? 'CAR')
-    reset()
-  }, [rate, reset])
-  const invalid = !from || !until || Date.parse(until) <= Date.parse(from)
   return (
     <Dialog open={!!rate} onOpenChange={onOpenChange}>
-      {rate && (
-        <DialogContent title={`Fee preview · ${rate.code}`} description="An estimate computed by the server for a sample stay. It is not a bill." size="md">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (!invalid) quote.mutate({ rateId: rate.id, vehicleType: (vehicleType || null) as VehicleType | null, from: new Date(from).toISOString(), until: new Date(until).toISOString() })
-            }}
-            className="space-y-4"
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Arrival" required>
-                <Input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} />
-              </FormField>
-              <FormField label="Departure" required error={invalid && from && until ? 'Must be after the arrival' : undefined}>
-                <Input type="datetime-local" value={until} onChange={(e) => setUntil(e.target.value)} />
-              </FormField>
-              <FormField label="Vehicle type">
-                <Select value={vehicleType} onChange={(e) => setVehicleType(e.target.value)} options={optionsFrom(VEHICLE_TYPE_LABELS)} disabled={!!rate.vehicleType} />
-              </FormField>
-            </div>
-            {quote.error && <InlineAlert tone="danger">{quote.error.message}</InlineAlert>}
-            {quote.data && <QuoteBreakdown quote={quote.data} totalLabel="Estimated total" />}
-            <DialogFooter>
-              <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
-              <Button type="submit" loading={quote.isPending} disabled={invalid}>
-                <Calculator /> Calculate
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      )}
+      {/* Keyed by the rate: each opening starts with fresh sample times and no old quote (the page passes a snapshot). */}
+      {rate && <QuotePreviewContent key={rate.id} rate={rate} onOpenChange={onOpenChange} />}
     </Dialog>
+  )
+}
+
+function QuotePreviewContent({ rate, onOpenChange }: { rate: Rate; onOpenChange: (open: boolean) => void }) {
+  const quote = useQuote()
+  const [from, setFrom] = useState(() => localDateTimeIn(0))
+  const [until, setUntil] = useState(() => localDateTimeIn(rate.billingUnit === 'MONTHLY' ? 24 * 30 : rate.billingUnit === 'DAILY' ? 26 : 2.25))
+  const [vehicleType, setVehicleType] = useState<string>(rate.vehicleType ?? 'CAR')
+  const invalid = !from || !until || Date.parse(until) <= Date.parse(from)
+  return (
+    <DialogContent title={`Fee preview · ${rate.code}`} description="An estimate computed by the server for a sample stay. It is not a bill." size="md">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!invalid) quote.mutate({ rateId: rate.id, vehicleType: (vehicleType || null) as VehicleType | null, from: new Date(from).toISOString(), until: new Date(until).toISOString() })
+        }}
+        className="space-y-4"
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="Arrival" required>
+            <Input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} />
+          </FormField>
+          <FormField label="Departure" required error={invalid && from && until ? 'Must be after the arrival' : undefined}>
+            <Input type="datetime-local" value={until} onChange={(e) => setUntil(e.target.value)} />
+          </FormField>
+          <FormField label="Vehicle type">
+            <Select value={vehicleType} onChange={(e) => setVehicleType(e.target.value)} options={optionsFrom(VEHICLE_TYPE_LABELS)} disabled={!!rate.vehicleType} />
+          </FormField>
+        </div>
+        {quote.error && <InlineAlert tone="danger">{quote.error.message}</InlineAlert>}
+        {quote.data && <QuoteBreakdown quote={quote.data} totalLabel="Estimated total" />}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
+          <Button type="submit" loading={quote.isPending} disabled={invalid}>
+            <Calculator /> Calculate
+          </Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
   )
 }
