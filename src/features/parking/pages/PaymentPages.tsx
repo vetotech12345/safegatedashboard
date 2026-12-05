@@ -9,6 +9,7 @@ import { Timeline } from '@/components/feedback/Timeline'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { FilterSelect, TableToolbar } from '@/components/tables/TableToolbar'
 import { Badge } from '@/components/ui/badge'
+import { ExportButton } from '@/components/tables/ExportButton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -118,7 +119,8 @@ function FindSessionDialog({ open, onOpenChange, onPick }: { open: boolean; onOp
 export function PaymentsPage() {
   const list = useListParams()
   const { can } = useAccess()
-  const canManage = can('PARKING_PAYMENT_MANAGE')
+  const canRecord = can('PARKING_PAYMENT_RECORD')
+  const canRefund = can('PARKING_PAYMENT_MANAGE')
   const overview = useParkingOverview()
   const view = VIEWS.find((v) => v.id === list.filters.view) ?? VIEWS[0]
   const range = list.filters.from ? localDateRangeToInstants(list.filters.from, list.filters.to ?? list.filters.from) : null
@@ -141,7 +143,7 @@ export function PaymentsPage() {
   const rowActions = useCallback(
     (p: Payment) => (
       <div className="flex justify-end gap-1.5">
-        {canManage && p.status === 'PENDING' && (
+        {canRecord && p.status === 'PENDING' && (
           <>
             <Button size="sm" variant="outline" onClick={() => openConfirm(p)}><Check className="text-success" /> Confirm</Button>
             <Button size="sm" variant="ghost" onClick={() => openFail(p)} aria-label="Mark as failed"><X className="text-danger" /></Button>
@@ -152,10 +154,10 @@ export function PaymentsPage() {
             <Link to={`/society/parking/receipts/${p.id}`}><ReceiptText /> Receipt</Link>
           </Button>
         )}
-        {canManage && p.status === 'PAID' && <Button size="sm" variant="ghost" onClick={() => openRefund(p)} aria-label="Refund"><Undo2 /></Button>}
+        {canRefund && p.status === 'PAID' && <Button size="sm" variant="ghost" onClick={() => openRefund(p)} aria-label="Refund"><Undo2 /></Button>}
       </div>
     ),
-    [canManage, openConfirm, openFail, openRefund],
+    [canRecord, canRefund, openConfirm, openFail, openRefund],
   )
 
   return (
@@ -163,7 +165,7 @@ export function PaymentsPage() {
       <PageHeader
         title="Payments & receipts"
         description="Gate and office payments of parking sessions and monthly permits. Amounts and receipts come from the server; online payments are not available."
-        actions={canManage && <Button onClick={() => setFinding(true)}><HandCoins /> Record office payment</Button>}
+        actions={canRecord && <Button onClick={() => setFinding(true)}><HandCoins /> Record office payment</Button>}
       />
       <section aria-label="Payment summary" className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         <MoneyStatCard label="Confirmed today" value={o?.revenueToday} icon={IndianRupee} loading={overview.isLoading} />
@@ -184,7 +186,7 @@ export function PaymentsPage() {
         showReset={filtered}
         onReset={() => list.setFilters({ purpose: undefined, from: undefined, to: undefined, sessionId: undefined, permitId: undefined })}
         actions={
-          <Button
+          <ExportButton
             variant="outline"
             size="sm"
             disabled={!payments.data?.content.length}
@@ -206,7 +208,7 @@ export function PaymentsPage() {
             }
           >
             Export page
-          </Button>
+          </ExportButton>
         }
       >
         <FilterSelect label="Purpose" value={list.filters.purpose} onChange={(v) => list.setFilter('purpose', v)} options={optionsFrom(PAYMENT_PURPOSE_LABELS)} />
@@ -237,7 +239,8 @@ export function PaymentDetailPage() {
   if (payment.isLoading) return <PageSkeleton />
   if (payment.error || !payment.data) return <ErrorState error={payment.error} onRetry={() => payment.refetch()} />
   const p = payment.data
-  const canManage = can('PARKING_PAYMENT_MANAGE')
+  const canRecord = can('PARKING_PAYMENT_RECORD')
+  const canRefund = can('PARKING_PAYMENT_MANAGE')
   const events = p.history.map((e) => ({
     title: PAYMENT_EVENT_LABELS[e.type] ?? e.type,
     at: e.at,
@@ -256,13 +259,13 @@ export function PaymentDetailPage() {
         description={`${PAYMENT_PURPOSE_LABELS[p.purpose]} · ${p.vehicleNumber ?? ''} · recorded ${formatDateTime(p.createdAt)}${p.recordedBy ? ` by ${p.recordedBy}` : ''}`}
         actions={
           <>
-            {canManage && p.status === 'PENDING' && (
+            {canRecord && p.status === 'PENDING' && (
               <>
                 <Button variant="success" onClick={() => actions.confirm(p)}><Check /> Confirm payment</Button>
                 <Button variant="outline" onClick={() => actions.fail(p)}><X /> Mark failed</Button>
               </>
             )}
-            {canManage && p.status === 'PAID' && <Button variant="outline" onClick={() => actions.refund(p)}><Undo2 /> Refund</Button>}
+            {canRefund && p.status === 'PAID' && <Button variant="outline" onClick={() => actions.refund(p)}><Undo2 /> Refund</Button>}
             {p.receipt && <Button asChild><Link to={`/society/parking/receipts/${p.receipt.id}`}><Printer /> Receipt</Link></Button>}
           </>
         }

@@ -1,6 +1,6 @@
 // DEVELOPMENT ONLY. Mock of guards/controller/GuardController.java.
 
-import { adminContext, audit, flatRef, gateRef, inScope, toAssignment, toGuard } from '../context'
+import { adminContext, audit, flatRef, gateRef, inScope, requireAdmin, toAssignment, toGuard } from '../context'
 import type { GuardRow, MockDb } from '../db'
 import { applySort, bodyOf, fail, matchesQuery, paginate, pageParams, route } from '../http'
 import { newId } from '../prng'
@@ -57,6 +57,8 @@ route('POST', '/guards', ({ req, db }) => {
     gateId: string; shiftName: string; shiftStart: string; shiftEnd: string
   }>(req)
   const { user: actor, societyId } = adminContext(db, req, body.societyId)
+  // GuardService.create: posting the new guard to a gate is an assignment.
+  if (body.gateId) requireAdmin(db, actor, societyId, 'GUARD_ASSIGN')
   new Validator()
     .name(body.name)
     .required(body.mobile, 'mobile', 'Mobile number is required')

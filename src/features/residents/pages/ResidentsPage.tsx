@@ -10,9 +10,11 @@ import { DataTable } from '@/components/tables/DataTable'
 import { FilterSelect, SearchInput, TableToolbar } from '@/components/tables/TableToolbar'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
+import { ExportButton } from '@/components/tables/ExportButton'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTowers } from '@/features/towers/hooks'
+import { useAccess } from '@/hooks/useAccess'
 import { useListParams } from '@/hooks/useListParams'
 import { errorMessage } from '@/services/apiError'
 import { OCCUPANCY_LABELS, RESIDENT_STATUS_LABELS, labelOf, optionsFrom } from '@/types/labels'
@@ -42,6 +44,9 @@ function ResidentsView({ pendingOnly }: { pendingOnly: boolean }) {
   const approve = useApproveResident()
   const reject = useRejectResident()
   const [rejecting, setRejecting] = useState<Resident | null>(null)
+  const { can } = useAccess()
+  const canApprove = can('RESIDENT_APPROVE')
+  const canCreate = can('RESIDENT_CREATE')
   const adding = searchParams.get('new') === '1'
   const setAdding = (open: boolean) =>
     setSearchParams((prev) => {
@@ -89,7 +94,7 @@ function ResidentsView({ pendingOnly }: { pendingOnly: boolean }) {
         header: () => <span className="sr-only">Actions</span>,
         meta: { className: 'text-right' },
         cell: ({ row }) =>
-          row.original.status === 'PENDING' ? (
+          canApprove && row.original.status === 'PENDING' ? (
             <div className="flex justify-end gap-1.5">
               <Button
                 size="sm"
@@ -115,7 +120,7 @@ function ResidentsView({ pendingOnly }: { pendingOnly: boolean }) {
           ),
       }),
     ],
-    [pendingOnly, approve],
+    [pendingOnly, approve, canApprove],
   )
 
   const pending = pendingCount.data?.totalElements ?? 0
@@ -126,9 +131,11 @@ function ResidentsView({ pendingOnly }: { pendingOnly: boolean }) {
         title={pendingOnly ? 'Pending resident approvals' : 'Residents'}
         description={pendingOnly ? 'Tenants and co-residents requested by flat owners in the mobile app.' : 'Owners and tenants of every flat. Each row is one person in one flat.'}
         actions={
-          <Button onClick={() => setAdding(true)}>
-            <UserPlus /> Add resident
-          </Button>
+          canCreate && (
+            <Button onClick={() => setAdding(true)}>
+              <UserPlus /> Add resident
+            </Button>
+          )
         }
       />
       <Tabs value={pendingOnly ? 'pending' : 'all'} onValueChange={(v) => navigate(v === 'pending' ? '/society/residents/pending' : '/society/residents')}>
@@ -143,7 +150,7 @@ function ResidentsView({ pendingOnly }: { pendingOnly: boolean }) {
         showReset={list.hasActiveFilters}
         onReset={list.resetFilters}
         actions={
-          <Button
+          <ExportButton
             variant="outline"
             size="sm"
             disabled={!residents.data?.content.length}
@@ -159,7 +166,7 @@ function ResidentsView({ pendingOnly }: { pendingOnly: boolean }) {
             }
           >
             <Download /> Export page
-          </Button>
+          </ExportButton>
         }
       >
         <SearchInput value={list.q} onChange={list.setQ} placeholder="Search name, mobile or flat…" />
@@ -195,7 +202,7 @@ function ResidentsView({ pendingOnly }: { pendingOnly: boolean }) {
               </div>
               <StatusBadge status={r.status} labels={RESIDENT_STATUS_LABELS} />
             </div>
-            {r.status === 'PENDING' && (
+            {canApprove && r.status === 'PENDING' && (
               <div className="mt-2.5 flex gap-2 pl-10">
                 <Button
                   size="sm"
@@ -221,7 +228,7 @@ function ResidentsView({ pendingOnly }: { pendingOnly: boolean }) {
         pagination={residents.data && { page: residents.data.number, size: residents.data.size, totalElements: residents.data.totalElements, totalPages: residents.data.totalPages, onPageChange: list.setPage, onSizeChange: list.setSize }}
       />
 
-      <AddResidentDialog open={adding} onOpenChange={setAdding} defaultFlatId={searchParams.get('flatId') ?? undefined} />
+      <AddResidentDialog open={adding && canCreate} onOpenChange={setAdding} defaultFlatId={searchParams.get('flatId') ?? undefined} />
       <ConfirmDialog
         open={!!rejecting}
         onOpenChange={(o) => !o && setRejecting(null)}

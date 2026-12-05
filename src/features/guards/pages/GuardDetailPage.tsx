@@ -11,6 +11,7 @@ import { Pagination } from '@/components/tables/Pagination'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useAccess } from '@/hooks/useAccess'
 import { errorMessage } from '@/services/apiError'
 import { GUARD_PERMISSION_LABELS } from '@/types/labels'
 import { formatDateTime, formatLocalTime, formatMobile, formatRelative } from '@/utils/format'
@@ -30,6 +31,7 @@ export function GuardDetailPage() {
   const activity = useGuardActivity(id, activityPage, 15)
   const statusMutation = useUpdateGuardStatus()
   const [dialog, setDialog] = useState<'edit' | 'assign' | 'status' | null>(null)
+  const { can } = useAccess()
 
   if (guard.isLoading) return <PageSkeleton />
   if (guard.error || !guard.data) return <ErrorState error={guard.error} onRetry={() => guard.refetch()} />
@@ -46,9 +48,9 @@ export function GuardDetailPage() {
         backLabel="Security guards"
         actions={
           <>
-            <Button variant="outline" onClick={() => setDialog('edit')}><Pencil /> Edit</Button>
-            <Button variant="outline" onClick={() => setDialog('status')}><Power /> {g.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}</Button>
-            <Button onClick={() => setDialog('assign')} disabled={g.status !== 'ACTIVE'}><Route /> {a ? 'Reassign gate' : 'Assign gate'}</Button>
+            {can('GUARD_EDIT') && <Button variant="outline" onClick={() => setDialog('edit')}><Pencil /> Edit</Button>}
+            {can('GUARD_EDIT') && <Button variant="outline" onClick={() => setDialog('status')}><Power /> {g.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}</Button>}
+            {can('GUARD_ASSIGN') && <Button onClick={() => setDialog('assign')} disabled={g.status !== 'ACTIVE'}><Route /> {a ? 'Reassign gate' : 'Assign gate'}</Button>}
           </>
         }
       />

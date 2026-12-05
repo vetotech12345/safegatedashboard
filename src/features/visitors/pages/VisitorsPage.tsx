@@ -7,7 +7,7 @@ import { DataTable } from '@/components/tables/DataTable'
 import { FilterSelect, SearchInput, TableToolbar } from '@/components/tables/TableToolbar'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { ExportButton } from '@/components/tables/ExportButton'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip } from '@/components/ui/tooltip'
@@ -187,7 +187,7 @@ export function VisitorsPage() {
               <Tooltip content="Gate, visitor type, end date and separate approval / movement filters need backend support (see docs/MISSING_BACKEND_APIS.md).">
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Info className="size-3.5" /> More filters</span>
               </Tooltip>
-              <Button variant="outline" size="sm" onClick={exportCsv} disabled={!active.data?.content.length}><Download /> Export page</Button>
+              <ExportButton variant="outline" size="sm" onClick={exportCsv} disabled={!active.data?.content.length}><Download /> Export page</ExportButton>
             </>
           }
         >

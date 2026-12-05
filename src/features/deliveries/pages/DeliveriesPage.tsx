@@ -7,6 +7,7 @@ import { columnHelper, type Columns } from '@/components/tables/columns'
 import { DataTable } from '@/components/tables/DataTable'
 import { SearchInput, TableToolbar } from '@/components/tables/TableToolbar'
 import { Badge } from '@/components/ui/badge'
+import { ExportButton } from '@/components/tables/ExportButton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -114,7 +115,7 @@ export function DeliveriesPage() {
         showReset={!!(list.q || list.filters.flatId || list.filters.from)}
         onReset={() => list.setFilters({ q: undefined, flatId: undefined, from: undefined })}
         actions={
-          <Button variant="outline" size="sm" disabled={!deliveries.data?.content.length} onClick={() =>
+          <ExportButton variant="outline" size="sm" disabled={!deliveries.data?.content.length} onClick={() =>
             downloadCsv(`deliveries-${view}`, deliveries.data?.content ?? [], [
               { header: 'Company', value: (d) => d.company },
               { header: 'Category', value: (d) => d.category },
@@ -128,7 +129,7 @@ export function DeliveriesPage() {
             ])
           }>
             <Download /> Export page
-          </Button>
+          </ExportButton>
         }
       >
         <SearchInput value={list.q} onChange={list.setQ} placeholder="Search company, agent or flat…" />

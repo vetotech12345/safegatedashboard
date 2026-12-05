@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Input, Select } from '@/components/ui/input'
 import { FlatPicker } from '@/features/flats/components/FlatPicker'
+import { useAccess } from '@/hooks/useAccess'
 import { optionsFrom } from '@/types/labels'
 import { useCreateVehicle, useParkingSettings, useUpdateVehicle } from '../hooks'
 import { NUMBER_FORMAT_LABELS, VEHICLE_CATEGORY_LABELS, VEHICLE_TYPE_LABELS } from '../labels'
@@ -36,6 +37,8 @@ export function RegisterVehicleDialog({
   onCreated?: (vehicle: Vehicle) => void
 }) {
   const mutation = useCreateVehicle()
+  // Registrations by staff who may not approve vehicles wait for an approver (VEHICLE_APPROVE).
+  const approvesVehicles = useAccess().can('VEHICLE_APPROVE')
   const { options: typeOptions, settings } = useTypeOptions()
   const [alert, setAlert] = useState<string | null>(null)
   const form = useForm<VehicleForm>({
@@ -66,7 +69,11 @@ export function RegisterVehicleDialog({
       },
       {
         onSuccess: (vehicle) => {
-          toast.success(`${vehicle.registrationNumber} registered`, { description: 'Approved by the office. Allocate a slot or issue a permit so the gate lets it in.' })
+          toast.success(`${vehicle.registrationNumber} registered`, {
+            description: vehicle.registration.status === 'APPROVED'
+              ? 'Approved by the office. Allocate a slot or issue a permit so the gate lets it in.'
+              : 'It waits for approval by someone whose role may approve vehicles.',
+          })
           onOpenChange(false)
           onCreated?.(vehicle)
         },
@@ -77,7 +84,11 @@ export function RegisterVehicleDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Register vehicle" description="Vehicles registered by the society office are approved immediately." size="lg">
+      <DialogContent
+        title="Register vehicle"
+        description={approvesVehicles ? 'Vehicles registered by the society office are approved immediately.' : 'Your registration waits for approval by someone whose role may approve vehicles.'}
+        size="lg"
+      >
         <form onSubmit={submit} noValidate className="space-y-4">
           {alert && <InlineAlert tone="danger">{alert}</InlineAlert>}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -138,7 +149,11 @@ export function EditVehicleDialog({ vehicle, open, onOpenChange }: { vehicle: Ve
     mutation.mutate(
       { id: vehicle.id, body: { registrationNumber: v.registrationNumber, vehicleType: v.vehicleType, ownerName: orNull(v.ownerName), make: orNull(v.make), model: orNull(v.model), color: orNull(v.color) } },
       {
-        onSuccess: (updated) => { toast.success(`${updated.registrationNumber} updated`); onOpenChange(false) },
+        onSuccess: (updated) => {
+          const reapproval = updated.registration.status === 'PENDING' && vehicle.registration.status !== 'PENDING'
+          toast.success(`${updated.registrationNumber} updated`, reapproval ? { description: 'The change needs approval again before the gate lets it in.' } : undefined)
+          onOpenChange(false)
+        },
         onError: (e) => applyErrorsInline(e, form.setError, ['registrationNumber', 'vehicleType', 'ownerName', 'make', 'model', 'color'], setAlert),
       },
     ),

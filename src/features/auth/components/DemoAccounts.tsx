@@ -9,6 +9,7 @@ const accounts = [
   { mobile: '9876500100', label: 'Society admin', detail: 'Greenwood Residency' },
   { mobile: '9876500101', label: 'Society admin (2 societies)', detail: 'Greenwood + Lakeview · mock only' },
   { mobile: '9876500200', label: 'Society admin', detail: 'Lakeview Towers · mock only' },
+  { mobile: '9876500110', label: 'Treasurer', detail: 'Greenwood · staff role with limited access · mock only' },
   { mobile: '9876543210', label: 'Resident', detail: 'Blocked: shows the mobile-app message' },
 ]
 

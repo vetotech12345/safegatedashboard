@@ -1,7 +1,7 @@
 // DEVELOPMENT ONLY. In-memory data store for the mock API (never bundled in production builds).
 // Rows model the backend's tables loosely; handlers map them to the real DTO shapes.
 
-import type { Role } from '@/features/auth/types'
+import type { Role, RoleType } from '@/features/auth/types'
 import type { Society, SocietySettings, PlatformSetting } from '@/features/societies/types'
 import type { AuditLog } from '@/features/reports/types'
 import type { ActiveStatus, TimelineEvent } from '@/types/api'
@@ -24,9 +24,32 @@ export interface MembershipRow {
   id: string
   userId: string
   societyId: string
+  /** Role code: built-in, a template (TREASURER, …) or a society's custom role (CR_…). */
   role: Role
   status: 'ACTIVE' | 'INACTIVE'
   createdAt: string
+  /** Who gave the role (role management API). */
+  assignedBy?: string | null
+}
+
+/** roles + role_permissions (V13/V14). `societyId` set = the society's custom role. */
+export interface RoleRow {
+  id: string
+  code: string
+  name: string
+  description: string | null
+  category: string
+  type: RoleType
+  scope: 'PLATFORM' | 'SOCIETY'
+  societyId: string | null
+  /** Shipped with the platform (built-in roles and templates). */
+  system: boolean
+  status: 'ACTIVE' | 'INACTIVE'
+  sortOrder: number
+  permissions: string[]
+  version: number
+  createdAt: string
+  updatedAt: string | null
 }
 
 export interface TowerRow {
@@ -176,6 +199,8 @@ export interface DeliveryRow {
 }
 
 export interface StaffRow {
+  /** Who registered the person: DomesticStaffService lets them add the first photo. */
+  createdBy?: string | null
   id: string
   societyId: string
   name: string
@@ -231,6 +256,8 @@ export interface ComplaintRow {
 }
 
 export interface NoticeRow {
+  /** Who created it: NoticeService lets staff who may only create notices attach files to their own draft. */
+  createdBy?: string | null
   id: string
   societyId: string
   title: string
@@ -283,6 +310,8 @@ export interface MockDb {
   seededAt: string
   users: UserRow[]
   memberships: MembershipRow[]
+  /** Built-in roles, templates and custom roles with their permissions (V13/V14). */
+  roles: RoleRow[]
   societies: Society[]
   settings: (SocietySettings & { societyId: string })[]
   towers: TowerRow[]
@@ -314,4 +343,4 @@ export interface MockDb {
   parking: ParkingState
 }
 
-export const MOCK_DB_VERSION = 5
+export const MOCK_DB_VERSION = 7

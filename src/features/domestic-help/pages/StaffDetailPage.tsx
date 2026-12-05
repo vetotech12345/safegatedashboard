@@ -12,6 +12,7 @@ import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useAccess } from '@/hooks/useAccess'
 import { errorMessage } from '@/services/apiError'
 import { STAFF_CATEGORY_LABELS, labelOf } from '@/types/labels'
 import { formatDate, formatDateTime, formatDuration, formatMobile, formatTime } from '@/utils/format'
@@ -30,10 +31,14 @@ export function StaffDetailPage() {
   const upload = useUploadStaffPhoto()
   const fileRef = useRef<HTMLInputElement>(null)
   const [dialog, setDialog] = useState<'edit' | 'status' | null>(null)
+  const { can } = useAccess()
+  const canEdit = can('STAFF_EDIT')
 
   if (staff.isLoading) return <PageSkeleton />
   if (staff.error || !staff.data) return <ErrorState error={staff.error} onRetry={() => staff.refetch()} />
   const s = staff.data
+  // The backend also lets whoever registered the person (STAFF_CREATE) add the first photo.
+  const canPhoto = canEdit || (can('STAFF_CREATE') && !s.photoUrl)
 
   const onPhoto = (file: File | undefined) => {
     if (!file) return
@@ -51,10 +56,12 @@ export function StaffDetailPage() {
         backTo="/society/domestic-help"
         backLabel="Domestic help"
         actions={
+          canEdit && (
           <>
             <Button variant="outline" onClick={() => setDialog('status')}><Power /> {s.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}</Button>
             <Button onClick={() => setDialog('edit')}><Pencil /> Edit</Button>
           </>
+          )
         }
       />
       <div className="grid gap-4 xl:grid-cols-3">
@@ -63,6 +70,7 @@ export function StaffDetailPage() {
             <CardContent className="flex flex-col items-center pt-6 text-center">
               <div className="relative">
                 <Avatar name={s.name} src={s.photoUrl} size="xl" />
+                {canPhoto && (
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
@@ -72,6 +80,7 @@ export function StaffDetailPage() {
                 >
                   <Camera className="size-4" />
                 </button>
+                )}
                 <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { onPhoto(e.target.files?.[0]); e.target.value = '' }} />
               </div>
               <p className="mt-3 font-semibold text-heading">{s.name}</p>

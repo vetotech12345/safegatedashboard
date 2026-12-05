@@ -1,1 +1,1 @@
-export { PlatformUsersPage, SocietyUsersPage } from './UsersPages'
+export { PlatformUsersPage } from './UsersPages'

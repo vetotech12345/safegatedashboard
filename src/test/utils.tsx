@@ -20,6 +20,8 @@ export const DEMO = {
   greenwoodAdmin: '9876500100',
   multiAdmin: '9876500101',
   lakeviewAdmin: '9876500200',
+  /** Greenwood Treasurer: a template staff role (mock only). */
+  treasurer: '9876500110',
   resident: '9876543210',
 }
 

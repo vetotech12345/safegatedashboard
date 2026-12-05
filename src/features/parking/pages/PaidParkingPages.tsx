@@ -86,7 +86,7 @@ export function PaidParkingPage() {
         actions={
           <>
             {can('PARKING_RATE_MANAGE') && <Button variant="outline" asChild><Link to="/society/parking/rates"><Ticket /> Rate plans</Link></Button>}
-            {can('PARKING_PAYMENT_MANAGE') && <Button asChild><Link to="/society/parking/payments"><HandCoins /> Payments</Link></Button>}
+            {(can('PARKING_PAYMENT_RECORD') || can('PARKING_PAYMENT_MANAGE')) && <Button asChild><Link to="/society/parking/payments"><HandCoins /> Payments</Link></Button>}
           </>
         }
       />

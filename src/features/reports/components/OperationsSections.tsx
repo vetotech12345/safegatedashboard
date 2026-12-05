@@ -7,7 +7,7 @@ import { ChartCard } from '@/components/charts/ChartCard'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/feedback/States'
 import { Pagination } from '@/components/tables/Pagination'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { ExportButton } from '@/components/tables/ExportButton'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select } from '@/components/ui/input'
 import { flatsApi } from '@/features/flats/api'
@@ -78,7 +78,7 @@ export function GuardActivitySection() {
               onChange={(e) => { setGuardId(e.target.value); setPage(0) }}
               options={(guards.data?.content ?? []).map((g) => ({ value: g.id, label: g.name }))}
             />
-            <Button variant="outline" size="sm" disabled={!items.length} onClick={() =>
+            <ExportButton variant="outline" size="sm" disabled={!items.length} onClick={() =>
               downloadCsv('guard-activity', items, [
                 { header: 'Time', value: (i) => i.at },
                 { header: 'Kind', value: (i) => i.kind },
@@ -87,7 +87,7 @@ export function GuardActivitySection() {
               ])
             }>
               <Download /> Export page
-            </Button>
+            </ExportButton>
           </div>
         </CardHeader>
         <div className="pt-3">
@@ -154,7 +154,7 @@ export function OccupancySection() {
         error={dashboard.error ?? towers.error ?? index.error}
         height={120}
         actions={
-          <Button variant="outline" size="sm" disabled={!rows.length} onClick={() =>
+          <ExportButton variant="outline" size="sm" disabled={!rows.length} onClick={() =>
             downloadCsv('occupancy', rows, [
               { header: 'Tower', value: (r) => r.tower.name },
               { header: 'Flats', value: (r) => r.total },
@@ -163,7 +163,7 @@ export function OccupancySection() {
             ])
           }>
             <Download /> Export CSV
-          </Button>
+          </ExportButton>
         }
         table={{ columns: ['Tower', 'Flats', 'Occupied'], rows: rows.map((r) => [r.tower.name, r.total, r.occupied]) }}
       >

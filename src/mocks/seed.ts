@@ -8,6 +8,7 @@ import { toLocalDateString } from '@/utils/format'
 import { MOCK_DB_VERSION, type FlatRow, type GateRow, type GuardRow, type MockDb, type ResidencyRow, type UserRow } from './db'
 import { emptyParkingState, seedParking } from './parkingSeed'
 import { createRandom, type Random } from './prng'
+import { ROLE_SEEDS } from './rbacData'
 
 const FIRST = ['Aditya', 'Ananya', 'Arjun', 'Diya', 'Ishaan', 'Kavya', 'Meera', 'Nikhil', 'Pooja', 'Rahul', 'Riya', 'Sanjay', 'Shreya', 'Tanvi', 'Varun', 'Yash', 'Zoya', 'Harsh', 'Neel', 'Aisha', 'Kunal', 'Ritika', 'Vivek', 'Sana', 'Dev', 'Anjali', 'Rohit', 'Swati', 'Gaurav', 'Nisha']
 const LAST = ['Sharma', 'Iyer', 'Nair', 'Kulkarni', 'Deshpande', 'Reddy', 'Menon', 'Joshi', 'Banerjee', 'Chopra', 'Malhotra', 'Pillai', 'Gupta', 'Kapoor', 'Mishra', 'Rao', 'Shetty', 'Bose', 'Agarwal', 'Patil']
@@ -78,6 +79,7 @@ export function createSeed(now: Date = new Date()): MockDb {
     seededAt: iso(now),
     users: [],
     memberships: [],
+    roles: [],
     societies: [],
     settings: [],
     towers: [],
@@ -141,6 +143,29 @@ export function createSeed(now: Date = new Date()): MockDb {
       details: null,
       ipAddress: '10.0.0.' + rnd.int(2, 250),
       occurredAt: iso(at),
+    })
+  }
+
+  // ------------------------------------------------------------ roles (V13/V14: built-in roles and templates)
+  // A separate generator, so adding roles does not change any other seeded data.
+  const roleRnd = createRandom(20261204)
+  for (const r of ROLE_SEEDS) {
+    db.roles.push({
+      id: roleRnd.uuid(),
+      code: r.code,
+      name: r.name,
+      description: r.description,
+      category: r.category,
+      type: r.type,
+      scope: r.scope,
+      societyId: null,
+      system: true,
+      status: 'ACTIVE',
+      sortOrder: r.sortOrder,
+      permissions: [...r.permissions],
+      version: 0,
+      createdAt: iso(dayStart(240)),
+      updatedAt: null,
     })
   }
 
@@ -330,6 +355,61 @@ export function createSeed(now: Date = new Date()): MockDb {
   addResidency('GREENWOOD', newResident, flat('GREENWOOD', 'B', '402'), { occupancy: 'TENANT', createdDaysAgo: 12 })
   const neha = addUser({ mobile: '9876500004', name: 'Neha Sharma', email: 'neha.sharma@example.com' }, 170)
   addResidency('GREENWOOD', neha, flat('GREENWOOD', 'B', '703'), { createdDaysAgo: 170 })
+
+  // ------------------------------------------------------------ staff roles (configurable roles)
+  // A Treasurer (template role) and a custom role of Greenwood held by a resident. Uses roleRnd only.
+  const staffRow = (userId: string, role: string, daysAgo: number) =>
+    db.memberships.push({ id: roleRnd.uuid(), userId, societyId: societyIds.GREENWOOD, role, status: 'ACTIVE', createdAt: iso(dayStart(daysAgo)), assignedBy: greenwoodAdmin.id })
+  const roleAudit = (action: string, entityType: string, entityId: string, summary: string, at: Date) =>
+    db.audit.push({
+      id: roleRnd.uuid(),
+      societyId: societyIds.GREENWOOD,
+      actorUserId: greenwoodAdmin.id,
+      actorName: greenwoodAdmin.name,
+      action,
+      entityType,
+      entityId,
+      summary,
+      details: null,
+      ipAddress: '10.0.0.' + roleRnd.int(2, 250),
+      occurredAt: iso(at),
+    })
+  const treasurer: UserRow = {
+    id: roleRnd.uuid(),
+    name: 'Anil Mehta',
+    mobile: '9876500110',
+    countryCode: '+91',
+    email: 'anil.mehta@example.com',
+    status: 'ACTIVE',
+    superAdmin: false,
+    profileComplete: true,
+    createdAt: iso(dayStart(90)),
+  }
+  db.users.push(treasurer)
+  staffRow(treasurer.id, 'TREASURER', 90)
+  roleAudit('ROLE_ASSIGNED', 'USER', treasurer.id, 'Treasurer given to Anil Mehta', atTime(90, 11, 5))
+  const gym = {
+    id: roleRnd.uuid(),
+    code: 'CR_GYMK7Q2WPA',
+    name: 'Gym Committee',
+    description: 'Runs the gym and clubhouse: amenities, bookings and notices',
+    category: 'CUSTOM',
+    type: 'ADMIN' as const,
+    scope: 'SOCIETY' as const,
+    societyId: societyIds.GREENWOOD,
+    system: false,
+    status: 'ACTIVE' as const,
+    sortOrder: 1000,
+    permissions: ['SOCIETY_VIEW', 'RESIDENT_VIEW', 'AMENITY_VIEW', 'AMENITY_APPROVE', 'AMENITY_MANAGE', 'NOTICE_READ', 'NOTICE_CREATE', 'NOTICE_EDIT', 'NOTICE_DELETE', 'NOTICE_PUBLISH'],
+    version: 0,
+    createdAt: iso(atTime(60, 10, 0)),
+    updatedAt: null,
+  }
+  db.roles.push(gym)
+  roleAudit('ROLE_CREATED', 'ROLE', gym.id, 'Role Gym Committee created', atTime(60, 10, 0))
+  staffRow(neha.id, gym.code, 58)
+  roleAudit('ROLE_ASSIGNED', 'USER', neha.id, 'Gym Committee given to Neha Sharma', atTime(58, 9, 30))
+
   const vikas = addUser({ mobile: '9876500009', name: 'Vikas Rao', status: 'INACTIVE' }, 140)
   addResidency('GREENWOOD', vikas, flat('GREENWOOD', 'C', '302'), { occupancy: 'TENANT', createdDaysAgo: 140 })
 

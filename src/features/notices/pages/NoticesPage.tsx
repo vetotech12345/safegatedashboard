@@ -8,6 +8,7 @@ import { DataTable } from '@/components/tables/DataTable'
 import { FilterSelect, TableToolbar } from '@/components/tables/TableToolbar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { useAccess } from '@/hooks/useAccess'
 import { useListParams } from '@/hooks/useListParams'
 import { NOTICE_CATEGORY_LABELS, labelOf, optionsFrom } from '@/types/labels'
 import { formatDateTime, formatRelative } from '@/utils/format'
@@ -18,6 +19,7 @@ const col = columnHelper<Notice>()
 
 export function NoticesPage() {
   const list = useListParams()
+  const canCreate = useAccess().can('NOTICE_CREATE')
   const navigate = useNavigate()
   const notices = useNotices({ includeDrafts: true, category: list.filters.category as NoticeCategory | undefined, page: list.page, size: list.size })
 
@@ -63,7 +65,7 @@ export function NoticesPage() {
       <PageHeader
         title="Notices"
         description="Announcements for residents and guards. Published notices appear in the mobile app."
-        actions={<Button asChild><Link to="/society/notices/new"><Plus /> New notice</Link></Button>}
+        actions={canCreate && <Button asChild><Link to="/society/notices/new"><Plus /> New notice</Link></Button>}
       />
       <TableToolbar showReset={!!list.filters.category} onReset={list.resetFilters}>
         <FilterSelect label="Category" value={list.filters.category} onChange={(v) => list.setFilter('category', v)} options={optionsFrom(NOTICE_CATEGORY_LABELS)} />
@@ -80,7 +82,7 @@ export function NoticesPage() {
         filtered={!!list.filters.category}
         emptyTitle="No notices yet"
         emptyDescription="Create a notice to inform residents about maintenance, events or rules."
-        emptyAction={<Button asChild><Link to="/society/notices/new"><Plus /> New notice</Link></Button>}
+        emptyAction={canCreate ? <Button asChild><Link to="/society/notices/new"><Plus /> New notice</Link></Button> : undefined}
         onRowClick={(n) => navigate(`/society/notices/${n.id}`)}
         renderCard={(n) => (
           <div>

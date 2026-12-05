@@ -10,6 +10,7 @@ import { Timeline } from '@/components/feedback/Timeline'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { FilterSelect, SearchInput, TableToolbar } from '@/components/tables/TableToolbar'
 import { Badge } from '@/components/ui/badge'
+import { ExportButton } from '@/components/tables/ExportButton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -89,7 +90,7 @@ export function VehicleMovementsPage() {
         showReset={filtered}
         onReset={() => list.setFilters({ q: undefined, category: undefined, from: undefined, to: undefined })}
         actions={
-          <Button
+          <ExportButton
             variant="outline"
             size="sm"
             disabled={!sessions.data?.content.length}
@@ -111,7 +112,7 @@ export function VehicleMovementsPage() {
             }
           >
             <Download /> Export page
-          </Button>
+          </ExportButton>
         }
       >
         <SearchInput value={list.q} onChange={list.setQ} placeholder="Vehicle number…" label="Search vehicle number" />
@@ -148,7 +149,8 @@ export function SessionDetailPage() {
   const s = session.data
   const c = s.charges
   const outstanding = c?.outstanding && !isZero(c.outstanding)
-  const canPay = can('PARKING_PAYMENT_MANAGE')
+  const canRecordPayment = can('PARKING_PAYMENT_RECORD')
+  const canWaive = can('PARKING_PAYMENT_MANAGE')
 
   return (
     <>
@@ -165,12 +167,10 @@ export function SessionDetailPage() {
         description={`${VEHICLE_CATEGORY_LABELS[s.category]} · ${VEHICLE_TYPE_LABELS[s.vehicleType]} · entered ${formatDateTime(s.entryAt)}${s.entryGate ? ` at ${s.entryGate.name}` : ''}`}
         actions={
           <>
-            {canPay && outstanding && (
-              <>
-                <Button onClick={() => setPaying({ sessionId: s.id, vehicleNumber: s.vehicleNumber, label: 'Parking session' })}><HandCoins /> Record payment</Button>
-                <Button variant="outline" onClick={() => setWaiving(true)}>Waive charges</Button>
-              </>
+            {canRecordPayment && outstanding && (
+              <Button onClick={() => setPaying({ sessionId: s.id, vehicleNumber: s.vehicleNumber, label: 'Parking session' })}><HandCoins /> Record payment</Button>
             )}
+            {canWaive && outstanding && <Button variant="outline" onClick={() => setWaiving(true)}>Waive charges</Button>}
             {s.status === 'ACTIVE' || s.status === 'OVERSTAY' ? (
               can('PARKING_ALLOCATION_MANAGE') && (
                 <Button variant="outline" onClick={() => setCancelling(true)}><Ban /> Cancel wrong entry</Button>

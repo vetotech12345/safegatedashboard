@@ -7,15 +7,16 @@ export const complaintKeys = {
   all: ['complaints'] as const,
   list: (societyId: string | null, q: ComplaintListQuery) => ['complaints', societyId, 'list', q] as const,
   detail: (societyId: string | null, id: string) => ['complaints', societyId, 'detail', id] as const,
+  assignees: (societyId: string | null) => ['complaints', societyId, 'assignees'] as const,
 }
 
-export function useComplaints(query: ComplaintListQuery) {
+export function useComplaints(query: ComplaintListQuery, options: { enabled?: boolean } = {}) {
   const societyId = useSocietyStore((s) => s.societyId)
   return useQuery({
     queryKey: complaintKeys.list(societyId, query),
     queryFn: ({ signal }) => complaintsApi.list(query, signal),
     placeholderData: keepPreviousData,
-    enabled: !!societyId,
+    enabled: !!societyId && options.enabled !== false,
   })
 }
 
@@ -25,6 +26,17 @@ export function useComplaint(id: string | undefined) {
     queryKey: complaintKeys.detail(societyId, id ?? ''),
     queryFn: ({ signal }) => complaintsApi.get(id!, signal),
     enabled: !!id && !!societyId,
+  })
+}
+
+/** Who complaints can be assigned to; only for staff who assign them (COMPLAINT_ASSIGN). */
+export function useComplaintAssignees({ enabled = true }: { enabled?: boolean } = {}) {
+  const societyId = useSocietyStore((s) => s.societyId)
+  return useQuery({
+    queryKey: complaintKeys.assignees(societyId),
+    queryFn: ({ signal }) => complaintsApi.assignees(signal),
+    enabled: enabled && !!societyId,
+    staleTime: 60_000,
   })
 }
 

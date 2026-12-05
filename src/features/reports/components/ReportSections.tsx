@@ -3,7 +3,7 @@ import { BarList } from '@/components/charts/BarList'
 import { ChartCard } from '@/components/charts/ChartCard'
 import { TrendChart } from '@/components/charts/TrendChart'
 import { ErrorState } from '@/components/feedback/States'
-import { Button } from '@/components/ui/button'
+import { ExportButton } from '@/components/tables/ExportButton'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -56,7 +56,7 @@ export function VisitorReportSection({ range }: { range: ReportRange }) {
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <Button variant="outline" size="sm" disabled={!r} onClick={() => r && dailyCsv('visitor-report', range, r.daily, VISITOR_STATUS_LABELS)}><Download /> Export CSV</Button>
+        <ExportButton variant="outline" size="sm" disabled={!r} onClick={() => r && dailyCsv('visitor-report', range, r.daily, VISITOR_STATUS_LABELS)}><Download /> Export CSV</ExportButton>
       </div>
       <SummaryTiles
         loading={report.isLoading}
@@ -90,7 +90,7 @@ export function DeliveryReportSection({ range }: { range: ReportRange }) {
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <Button variant="outline" size="sm" disabled={!r} onClick={() => r && dailyCsv('delivery-report', range, r.daily, DELIVERY_CATEGORY_LABELS)}><Download /> Export CSV</Button>
+        <ExportButton variant="outline" size="sm" disabled={!r} onClick={() => r && dailyCsv('delivery-report', range, r.daily, DELIVERY_CATEGORY_LABELS)}><Download /> Export CSV</ExportButton>
       </div>
       <SummaryTiles
         loading={report.isLoading}
@@ -124,7 +124,7 @@ export function ComplaintReportSection({ range }: { range: ReportRange }) {
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <Button variant="outline" size="sm" disabled={!r} onClick={() => r && dailyCsv('complaint-report', range, r.daily, COMPLAINT_STATUS_LABELS)}><Download /> Export CSV</Button>
+        <ExportButton variant="outline" size="sm" disabled={!r} onClick={() => r && dailyCsv('complaint-report', range, r.daily, COMPLAINT_STATUS_LABELS)}><Download /> Export CSV</ExportButton>
       </div>
       <SummaryTiles
         loading={report.isLoading}

@@ -132,7 +132,7 @@ export function UserMenu() {
           <Avatar name={user.name} src={user.avatarUrl} size="sm" />
           <span className="hidden text-left leading-tight md:block">
             <span className="block max-w-36 truncate text-sm font-medium text-heading">{user.name || 'Administrator'}</span>
-            <span className="block text-[11px] text-muted-foreground">{roleLabel(user)}</span>
+            <span className="block text-[11px] text-muted-foreground">{roleLabel(user, societyId)}</span>
           </span>
         </button>
       </DropdownMenuTrigger>

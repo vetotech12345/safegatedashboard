@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/switch'
+import { useAccess } from '@/hooks/useAccess'
 import { GATE_TYPE_LABELS, GUARD_PERMISSION_LABELS, optionsFrom } from '@/types/labels'
 import { useAssignGate, useCreateGate, useCreateGuard, useGates, useUpdateGate, useUpdateGuard } from '../hooks'
 import { assignSchema, createGuardSchema, gateSchema, SHIFT_PRESETS, updateGuardSchema, type AssignForm, type CreateGuardForm, type GateForm, type UpdateGuardForm } from '../schemas'
@@ -70,6 +71,8 @@ const activeGateOptions = (gates: Gate[] | undefined) =>
 export function CreateGuardDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const mutation = useCreateGuard()
   const gates = useGates()
+  // Posting the new guard to a gate is an assignment (GUARD_ASSIGN).
+  const canAssign = useAccess().can('GUARD_ASSIGN')
   const form = useForm<CreateGuardForm>({ resolver: zodResolver(createGuardSchema) })
   useEffect(() => {
     if (open) form.reset({ name: '', mobile: '', employeeCode: '', agencyName: '', permissions: [...ALL_GUARD_PERMISSIONS], gateId: '', shiftName: '', shiftStart: '', shiftEnd: '' })
@@ -114,6 +117,7 @@ export function CreateGuardDialog({ open, onOpenChange }: { open: boolean; onOpe
             </FormField>
           </div>
           <PermissionsField control={form.control} name="permissions" />
+          {canAssign ? (
           <div className="rounded-lg border border-border p-4">
             <p className="mb-3 text-sm font-medium text-heading">Gate and shift</p>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -136,6 +140,9 @@ export function CreateGuardDialog({ open, onOpenChange }: { open: boolean; onOpe
               <InlineAlert tone="warning" className="mt-3">Without a gate the guard cannot use the guard app yet.</InlineAlert>
             )}
           </div>
+          ) : (
+            <InlineAlert tone="warning">The guard can use the guard app once someone whose role may assign guards posts them to a gate.</InlineAlert>
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button type="submit" loading={mutation.isPending}>Add guard</Button>

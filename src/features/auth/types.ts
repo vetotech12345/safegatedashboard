@@ -1,13 +1,30 @@
 import type { FlatRef, GateRef, SocietyRef, UUID } from '@/types/api'
 
-/** security/Role.java */
-export type Role = 'SUPER_ADMIN' | 'SOCIETY_ADMIN' | 'RESIDENT' | 'GUARD'
+/** The four roles every installation has (security/Role.java). */
+export type BuiltInRole = 'SUPER_ADMIN' | 'SOCIETY_ADMIN' | 'RESIDENT' | 'GUARD'
+
+/**
+ * A role code. Besides the built-in roles there are staff role templates (TREASURER, HELPDESK_MANAGER, …) and roles
+ * a society creates itself (codes such as CR_7KQ2M9XWPA), so any string may arrive.
+ */
+export type Role = BuiltInRole | (string & {})
+
+/**
+ * security/RoleType.java: what a role is for. ADMIN roles (Society Admin, the staff templates, custom roles) use this
+ * dashboard; RESIDENT and GUARD roles use the mobile app; PLATFORM is the super admin.
+ */
+export type RoleType = 'PLATFORM' | 'ADMIN' | 'GUARD' | 'RESIDENT'
 
 /** users/dto/UserMeResponse.MembershipView */
 export interface Membership {
   societyId: UUID
   societyName: string
+  /** Role code. */
   role: Role
+  /** Display name of the role (backend V13+). */
+  roleName?: string
+  /** Backend V13+; older backends leave it out. */
+  roleType?: RoleType | null
   status: string
 }
 
@@ -41,6 +58,10 @@ export interface CurrentUser {
     permissions: string[]
   } | null
   memberships: Membership[]
+  /** Backend V13+: platform permission codes (super admins only; they apply in every society). */
+  platformPermissions?: string[]
+  /** Backend V13+: permission codes per society from the user's active roles there. */
+  societyPermissions?: Record<UUID, string[]>
 }
 
 /** auth/dto/AuthDtos.OtpChallengeResponse */

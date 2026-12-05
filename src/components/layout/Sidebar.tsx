@@ -6,7 +6,7 @@ import { useAccess } from '@/hooks/useAccess'
 import { useUiStore } from '@/store/uiStore'
 import { cn } from '@/utils/cn'
 import { Logo } from './Logo'
-import { isItemActive, parkingNav, platformNav, societyNav, type NavItem } from './navigation'
+import { isItemActive, navAllowed, parkingNav, platformNav, societyNav, type NavItem } from './navigation'
 import { SocietySwitcher } from './SocietySwitcher'
 
 function NavLinkItem({ item, collapsed, onNavigate }: { item: NavItem; collapsed: boolean; onNavigate?: () => void }) {
@@ -41,9 +41,9 @@ function NavLinkItem({ item, collapsed, onNavigate }: { item: NavItem; collapsed
 /** Sidebar content shared by the desktop rail and the mobile drawer. Items follow the user's permissions. */
 export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
   const { isSuperAdmin, societyId, can } = useAccess()
-  const platformItems = platformNav.items.filter((i) => !i.permission || can(i.permission))
-  const societyItems = societyNav.items.filter((i) => !i.permission || can(i.permission))
-  const parkingItems = parkingNav.items.filter((i) => !i.permission || can(i.permission))
+  const platformItems = platformNav.items.filter((i) => navAllowed(i, can))
+  const societyItems = societyNav.items.filter((i) => navAllowed(i, can))
+  const parkingItems = parkingNav.items.filter((i) => navAllowed(i, can))
   const { pathname } = useLocation()
   // Parking has 13 pages, so its group folds away to keep the sidebar from scrolling.
   // It opens by itself on any parking page; the admin can also open or close it.

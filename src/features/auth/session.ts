@@ -3,7 +3,8 @@ import { authService } from '@/services/authService'
 import { sessionEvents, setSocietyIdProvider } from '@/services/apiClient'
 import { useAuthStore } from '@/store/authStore'
 import { useSocietyStore } from '@/store/societyStore'
-import { adminMemberships, canUseDashboard, isSuperAdmin } from '@/utils/permissions'
+import { navAllowed, parkingNav, societyNav } from '@/components/layout/navigation'
+import { adminMemberships, canUseDashboard, isSuperAdmin, permissionsFor } from '@/utils/permissions'
 import type { CurrentUser } from './types'
 
 /**
@@ -43,9 +44,15 @@ export async function signOut(queryClient: QueryClient) {
   useAuthStore.getState().setSignedOut()
 }
 
-export function homePathFor(user: CurrentUser | null): string {
+/**
+ * Where a signed-in user starts: the platform dashboard for super admins, otherwise the first society page
+ * their roles allow (a Treasurer without dashboard access lands on a page they can use).
+ */
+export function homePathFor(user: CurrentUser | null, societyId: string | null = useSocietyStore.getState().societyId): string {
   if (isSuperAdmin(user)) return '/admin/dashboard'
-  return '/society/dashboard'
+  const permissions = permissionsFor(user, societyId)
+  const first = [...societyNav.items, ...parkingNav.items].find((i) => navAllowed(i, (p) => permissions.has(p)))
+  return first?.to ?? '/profile'
 }
 
 let initialized = false

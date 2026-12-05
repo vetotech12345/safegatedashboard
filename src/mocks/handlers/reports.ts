@@ -1,7 +1,7 @@
 // DEVELOPMENT ONLY. Mock of reports/controller/DashboardController.java (admin parts) and audit/controller/AuditController.java.
 
 import { toLocalDateString } from '@/utils/format'
-import { activeMemberships, adminContext, authenticate, deliveryStatus, resolveSocietyId, requireAdmin, visitorStatus } from '../context'
+import { activeMemberships, adminContext, authenticate, deliveryStatus, isStaffRole, resolveSocietyId, requireAdmin, visitorStatus } from '../context'
 import type { MockDb } from '../db'
 import { fail, paginate, pageParams, route } from '../http'
 
@@ -131,14 +131,14 @@ route('GET', '/reports/complaints', ({ req, db }) => {
 
 route('GET', '/audit-logs', ({ req, db }) => {
   const user = authenticate(db, req)
-  const isAdmin = user.superAdmin || activeMemberships(db, user.id).some((m) => m.role === 'SOCIETY_ADMIN')
+  const isAdmin = user.superAdmin || activeMemberships(db, user.id).some((m) => isStaffRole(db, m.role))
   if (!isAdmin) throw fail.forbidden()
   // Super admins may omit both societyId and X-Society-Id to search every society.
   const platformWide = user.superAdmin && !req.query.societyId && !req.headers['x-society-id']
   let societyId: string | null = null
   if (!platformWide) {
     societyId = resolveSocietyId(db, user, req, req.query.societyId)
-    requireAdmin(db, user, societyId)
+    requireAdmin(db, user, societyId, 'AUDIT_VIEW')
   }
   const { page, size } = pageParams(req)
   const rows = db.audit

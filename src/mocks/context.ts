@@ -66,26 +66,161 @@ export function resolveSocietyId(db: MockDb, user: UserRow, req: MockRequest, ex
   throw fail.forbidden('SOCIETY_ACCESS_DENIED', "You don't have access to this society.")
 }
 
-export function isSocietyAdmin(db: MockDb, user: UserRow, societyId: string) {
-  if (user.superAdmin) return true
-  return activeMemberships(db, user.id).some((m) => m.societyId === societyId && m.role === 'SOCIETY_ADMIN')
+// ---------------------------------------------------------------- roles and permissions (V13/V14)
+
+export function roleOf(db: MockDb, code: string) {
+  return db.roles.find((r) => r.code === code)
 }
 
-/** 403 unless the caller administers `societyId` (SOCIETY_ADMIN there, or SUPER_ADMIN). */
-export function requireAdmin(db: MockDb, user: UserRow, societyId: string) {
-  if (isSocietyAdmin(db, user, societyId)) return
+/** Permissions a role grants; an inactive role grants nothing (RolePermissionRegistry). */
+export function rolePermissions(db: MockDb, code: string): string[] {
+  const role = roleOf(db, code)
+  return role && role.status === 'ACTIVE' ? role.permissions : []
+}
+
+/** Staff roles (type ADMIN: Society Admin, templates, custom roles) use the dashboard. */
+export function isStaffRole(db: MockDb, code: string) {
+  return roleOf(db, code)?.type === 'ADMIN'
+}
+
+/** AccessService.permissionsIn: the union of the user's active roles in the society (+ SUPER_ADMIN's everywhere). */
+export function permissionsIn(db: MockDb, user: UserRow, societyId: string): Set<string> {
+  const result = new Set<string>()
+  if (user.superAdmin) rolePermissions(db, 'SUPER_ADMIN').forEach((p) => result.add(p))
+  for (const m of activeMemberships(db, user.id)) {
+    if (m.societyId === societyId) rolePermissions(db, m.role).forEach((p) => result.add(p))
+  }
+  return result
+}
+
+export function hasPermission(db: MockDb, user: UserRow, societyId: string, permission: string) {
+  return permissionsIn(db, user, societyId).has(permission)
+}
+
+/** Platform permissions come from SUPER_ADMIN only. */
+export function hasPlatformPermission(db: MockDb, user: UserRow, permission: string) {
+  return user.superAdmin && rolePermissions(db, 'SUPER_ADMIN').includes(permission)
+}
+
+/** Users holding `permission` in the society (AccessService.userIdsWithPermission). */
+export function userIdsWithPermission(db: MockDb, societyId: string, permission: string) {
+  return [...new Set(db.memberships
+    .filter((m) => m.societyId === societyId && m.status === 'ACTIVE' && rolePermissions(db, m.role).includes(permission))
+    .map((m) => m.userId))]
+}
+
+/** SocietyAdminGuard: a society keeps at least one active Society Admin (with an active account). */
+export function ensureAnotherAdmin(db: MockDb, societyId: string, userId: string) {
+  const others = db.memberships.some((m) => m.societyId === societyId && m.role === 'SOCIETY_ADMIN' && m.status === 'ACTIVE'
+    && m.userId !== userId && db.users.find((u) => u.id === m.userId)?.status === 'ACTIVE')
+  if (!others) throw fail.conflict('LAST_SOCIETY_ADMIN', 'The society must keep at least one active Society Admin.')
+}
+
+/** User.displayName: the name once the profile is complete, else a masked mobile number. */
+export function displayName(user: UserRow) {
+  return user.profileComplete && user.name ? user.name : `User ${'*'.repeat(Math.max(0, user.mobile.length - 4))}${user.mobile.slice(-4)}`
+}
+
+/** Super admin, or someone with a staff role in the society. */
+export function isSocietyAdmin(db: MockDb, user: UserRow, societyId: string) {
+  if (user.superAdmin) return true
+  return activeMemberships(db, user.id).some((m) => m.societyId === societyId && isStaffRole(db, m.role))
+}
+
+/**
+ * 403 unless the caller may act in `societyId`: holds `permission` (or one of several) there, or (no permission
+ * given) is a Society Admin there or a super admin.
+ */
+export function requireAdmin(db: MockDb, user: UserRow, societyId: string, permission?: string | readonly string[]) {
+  const anyOf = typeof permission === 'string' ? [permission] : permission
+  const allowed = anyOf
+    ? anyOf.some((p) => hasPermission(db, user, societyId, p))
+    : user.superAdmin || activeMemberships(db, user.id).some((m) => m.societyId === societyId && m.role === 'SOCIETY_ADMIN')
+  if (allowed) return
   throw isMemberOf(db, user, societyId)
     ? fail.forbidden()
     : fail.forbidden('SOCIETY_ACCESS_DENIED', "You don't have access to this society.")
 }
 
-/** Admin endpoint entry: authenticate + society context + admin rights. */
+type Needs = string | readonly string[]
+
+/**
+ * The permission the backend services check for an admin endpoint ([path, read, write]; GET is a read; a list means
+ * any of them). Mirrors the access.require(...) calls closely enough for the mock; the first matching rule wins and
+ * other paths need a Society Admin.
+ */
+const ENDPOINT_PERMISSIONS: [RegExp, Needs, Needs][] = [
+  [/^\/admin\/dashboard/, 'REPORT_VIEW', 'REPORT_VIEW'],
+  [/^\/reports\//, 'REPORT_VIEW', 'REPORT_VIEW'],
+  [/^\/audit-logs/, 'AUDIT_VIEW', 'AUDIT_VIEW'],
+  [/^\/flats\/[^/]+\/occupancy-history/, 'RESIDENT_VIEW', 'RESIDENT_VIEW'],
+  [/^\/(towers|flats|society\/flats)(\/|$)/, 'SOCIETY_VIEW', 'STRUCTURE_MANAGE'],
+  [/^\/residents/, 'RESIDENT_VIEW', 'RESIDENT_EDIT'],
+  [/^\/guards\/parking/, 'PARKING_LOG_VIEW', 'PARKING_LOG_VIEW'],
+  [/^\/guards/, 'GUARD_VIEW', 'GUARD_EDIT'],
+  [/^\/gates/, 'SOCIETY_VIEW', 'GATE_MANAGE'],
+  [/^\/(visitors|visitor-invitations)/, 'VISITOR_LOG_VIEW', 'VISITOR_LOG_VIEW'],
+  [/^\/deliveries/, 'DELIVERY_LOG_VIEW', 'DELIVERY_LOG_VIEW'],
+  [/^\/domestic-staff/, 'STAFF_VIEW', 'STAFF_EDIT'],
+  [/^\/complaints/, 'COMPLAINT_VIEW', 'COMPLAINT_EDIT'],
+  // NoticeService.worksOnNotices: the admin list (drafts included) is for staff who work on notices.
+  [/^\/notices/, ['NOTICE_CREATE', 'NOTICE_EDIT', 'NOTICE_PUBLISH', 'NOTICE_DELETE'], 'NOTICE_EDIT'],
+  [/^\/societies\/[^/]+\/parking\/settings/, 'PARKING_VIEW', 'PARKING_SETTINGS_MANAGE'],
+  [/^\/parking\/(areas|slots|availability)/, 'PARKING_VIEW', 'PARKING_INVENTORY_MANAGE'],
+  [/^\/vehicles/, 'VEHICLE_VIEW', 'VEHICLE_EDIT'],
+  // ParkingAllocationService / ParkingRequestService: admins read with either permission.
+  [/^\/parking\/(allocations|permits|requests|visitor-requests)/, ['PARKING_ALLOCATION_MANAGE', 'PARKING_LOG_VIEW'], 'PARKING_ALLOCATION_MANAGE'],
+  // ParkingGateService.cancel needs PARKING_LOG_VIEW and PARKING_ALLOCATION_MANAGE (roles with the latter hold both).
+  [/^\/parking\/sessions/, 'PARKING_LOG_VIEW', 'PARKING_ALLOCATION_MANAGE'],
+  [/^\/parking\/quotes/, 'PARKING_VIEW', 'PARKING_VIEW'],
+  [/^\/parking\/rates/, 'PARKING_VIEW', 'PARKING_RATE_MANAGE'],
+  [/^\/parking\/(payments|receipts)/, 'PARKING_LOG_VIEW', 'PARKING_PAYMENT_MANAGE'],
+  [/^\/parking\/reports/, 'PARKING_REPORT_VIEW', 'PARKING_REPORT_VIEW'],
+]
+
+/**
+ * Operations with a permission of their own (V15: one permission per operation), checked before
+ * ENDPOINT_PERMISSIONS. Where the backend decides from the request (a gate on a new guard, publishing on create,
+ * the author's own draft, the first photo), the handler checks the rest.
+ */
+const OPERATION_PERMISSIONS: [method: string, path: RegExp, needs: Needs][] = [
+  ['POST', /^\/residents$/, 'RESIDENT_CREATE'],
+  ['POST', /^\/residents\/[^/]+\/(approve|reject)$/, 'RESIDENT_APPROVE'],
+  ['POST', /^\/residents\/[^/]+\/end$/, 'RESIDENT_DELETE'],
+  ['POST', /^\/domestic-staff$/, 'STAFF_CREATE'],
+  ['POST', /^\/domestic-staff\/[^/]+\/photo$/, ['STAFF_EDIT', 'STAFF_CREATE']],
+  ['POST', /^\/guards$/, 'GUARD_CREATE'],
+  ['POST', /^\/guards\/[^/]+\/assignments$/, 'GUARD_ASSIGN'],
+  ['GET', /^\/complaints\/assignees$/, 'COMPLAINT_ASSIGN'],
+  ['PUT', /^\/complaints\/[^/]+$/, ['COMPLAINT_EDIT', 'COMPLAINT_ASSIGN']],
+  ['POST', /^\/notices$/, 'NOTICE_CREATE'],
+  ['POST', /^\/notices\/[^/]+\/publish$/, 'NOTICE_PUBLISH'],
+  ['DELETE', /^\/notices\/[^/]+$/, 'NOTICE_DELETE'],
+  ['POST', /^\/notices\/[^/]+\/attachments$/, ['NOTICE_EDIT', 'NOTICE_CREATE']],
+  ['POST', /^\/vehicles$/, 'VEHICLE_CREATE'],
+  ['POST', /^\/vehicles\/[^/]+\/(approve|reject|suspend)$/, 'VEHICLE_APPROVE'],
+  ['POST', /^\/parking\/payments\/(manual|[^/]+\/(confirm|fail))$/, 'PARKING_PAYMENT_RECORD'],
+  ['POST', /^\/parking\/payments\/([^/]+\/refund|waivers)$/, 'PARKING_PAYMENT_MANAGE'],
+]
+
+export function endpointPermission(req: MockRequest): Needs | undefined {
+  const method = req.method.toUpperCase()
+  const operation = OPERATION_PERMISSIONS.find(([m, pattern]) => m === method && pattern.test(req.path))
+  if (operation) return operation[2]
+  const rule = ENDPOINT_PERMISSIONS.find(([pattern]) => pattern.test(req.path))
+  if (!rule) return undefined
+  return req.method.toUpperCase() === 'GET' ? rule[1] : rule[2]
+}
+
+/**
+ * Admin endpoint entry: authenticate + route gate (super admin or a staff role, like
+ * hasAnyRole('SUPER_ADMIN','SOCIETY_STAFF')) + society context + the endpoint's permission.
+ */
 export function adminContext(db: MockDb, req: MockRequest, explicitSocietyId?: string | null) {
   const user = authenticate(db, req)
-  const roles = new Set(activeMemberships(db, user.id).map((m) => m.role))
-  if (!user.superAdmin && !roles.has('SOCIETY_ADMIN')) throw fail.forbidden()
+  if (!user.superAdmin && !activeMemberships(db, user.id).some((m) => isStaffRole(db, m.role))) throw fail.forbidden()
   const societyId = resolveSocietyId(db, user, req, explicitSocietyId ?? req.query.societyId)
-  requireAdmin(db, user, societyId)
+  requireAdmin(db, user, societyId, endpointPermission(req))
   return { user, societyId }
 }
 
@@ -315,11 +450,19 @@ export function toUserMe(db: MockDb, user: UserRow, req?: MockRequest): CurrentU
   const visible = activeMemberships(db, user.id)
   const header = req?.headers['x-society-id']?.trim()
   const context = (header && visible.find((m) => m.societyId === header)?.societyId) ?? visible[0]?.societyId ?? null
+  // UserMeService.rank: RESIDENT > GUARD > SOCIETY_ADMIN > any other staff role (unchanged for the mobile app).
+  const rank = (code: Role) => (ROLE_PRECEDENCE.indexOf(code) === -1 ? ROLE_PRECEDENCE.length : ROLE_PRECEDENCE.indexOf(code))
   const role =
     visible
       .filter((m) => m.societyId === context)
       .map((m) => m.role)
-      .sort((a, b) => ROLE_PRECEDENCE.indexOf(a) - ROLE_PRECEDENCE.indexOf(b))[0] ?? (user.superAdmin ? 'SUPER_ADMIN' : null)
+      .sort((a, b) => rank(a) - rank(b))[0] ?? (user.superAdmin ? 'SUPER_ADMIN' : null)
+  const societyPermissions: Record<string, string[]> = {}
+  for (const m of visible) {
+    const set = new Set(societyPermissions[m.societyId] ?? [])
+    rolePermissions(db, m.role).forEach((p) => set.add(p))
+    societyPermissions[m.societyId] = [...set]
+  }
   const roles: Role[] = []
   if (user.superAdmin) roles.push('SUPER_ADMIN')
   for (const m of visible) if (!roles.includes(m.role)) roles.push(m.role)
@@ -363,6 +506,15 @@ export function toUserMe(db: MockDb, user: UserRow, req?: MockRequest): CurrentU
             permissions: guard.permissions,
           }
         : null,
-    memberships: visible.map((m) => ({ societyId: m.societyId, societyName: db.societies.find((s) => s.id === m.societyId)!.name, role: m.role, status: m.status })),
+    memberships: visible.map((m) => ({
+      societyId: m.societyId,
+      societyName: db.societies.find((s) => s.id === m.societyId)!.name,
+      role: m.role,
+      roleName: roleOf(db, m.role)?.name ?? m.role,
+      roleType: roleOf(db, m.role)?.type ?? null,
+      status: m.status,
+    })),
+    platformPermissions: user.superAdmin ? rolePermissions(db, 'SUPER_ADMIN') : [],
+    societyPermissions,
   }
 }

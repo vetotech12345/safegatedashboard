@@ -36,7 +36,7 @@ export function ParkingOverviewPage() {
   const overview = useParkingOverview()
   const occupancy = useOccupancy()
   const gate = useGateDashboard()
-  const pendingVehicles = useVehicles({ status: 'PENDING', active: true, size: 5, sort: 'createdAt,asc' }, { enabled: can('VEHICLE_MANAGE') })
+  const pendingVehicles = useVehicles({ status: 'PENDING', active: true, size: 5, sort: 'createdAt,asc' }, { enabled: can('VEHICLE_VIEW') && can('VEHICLE_APPROVE') })
   const pendingRequests = useParkingRequests({ status: 'PENDING', size: 5 }, { enabled: can('PARKING_ALLOCATION_MANAGE') })
   const overstays = useSessions({ scope: 'OVERSTAY', size: 5 }, { live: true })
   const [registering, setRegistering] = useState(false)
@@ -56,7 +56,7 @@ export function ParkingOverviewPage() {
         }
         actions={
           <>
-            {can('VEHICLE_MANAGE') && (
+            {can('VEHICLE_CREATE') && (
               <Button variant="outline" onClick={() => setRegistering(true)}>
                 <Car /> Register vehicle
               </Button>
@@ -144,7 +144,7 @@ export function ParkingOverviewPage() {
       </section>
 
       <section className="mt-6 grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-        {can('VEHICLE_MANAGE') && (
+        {can('VEHICLE_VIEW') && can('VEHICLE_APPROVE') && (
           <WidgetCard
             title="Vehicles awaiting approval"
             viewAllTo="/society/parking/vehicles?view=pending"

@@ -1,9 +1,10 @@
-import { Download } from 'lucide-react'
+import { Download, X } from 'lucide-react'
 import { useMemo } from 'react'
 import { columnHelper, type Columns } from '@/components/tables/columns'
 import { DataTable } from '@/components/tables/DataTable'
 import { FilterSelect, TableToolbar } from '@/components/tables/TableToolbar'
 import { Badge } from '@/components/ui/badge'
+import { ExportButton } from '@/components/tables/ExportButton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useListParams } from '@/hooks/useListParams'
@@ -20,8 +21,9 @@ const ACTIONS = [
   'GUARD_CREATED', 'GUARD_UPDATED', 'GUARD_STATUS_CHANGED', 'GUARD_ASSIGNED', 'GATE_CREATED', 'GATE_UPDATED', 'GATE_STATUS_CHANGED',
   'STAFF_CREATED', 'STAFF_UPDATED', 'STAFF_STATUS_CHANGED', 'NOTICE_CREATED', 'NOTICE_UPDATED', 'NOTICE_PUBLISHED', 'NOTICE_DELETED',
   'USER_STATUS_CHANGED', 'PLATFORM_SETTINGS_UPDATED',
+  'ROLE_CREATED', 'ROLE_DUPLICATED', 'ROLE_UPDATED', 'ROLE_STATUS_CHANGED', 'ROLE_DELETED', 'ROLE_ASSIGNED', 'ROLE_REMOVED',
 ]
-const ENTITIES = ['SOCIETY', 'TOWER', 'WING', 'FLAT', 'RESIDENT', 'GUARD', 'GATE', 'DOMESTIC_STAFF', 'NOTICE', 'USER', 'PLATFORM']
+const ENTITIES = ['SOCIETY', 'TOWER', 'WING', 'FLAT', 'RESIDENT', 'GUARD', 'GATE', 'DOMESTIC_STAFF', 'NOTICE', 'ROLE', 'USER', 'PLATFORM']
 
 const col = columnHelper<AuditLog>()
 
@@ -36,10 +38,10 @@ export function AuditLogTable({ platformWide = false }: { platformWide?: boolean
   const list = useListParams({ size: 20 })
   // Own URL keys (since/until) so they never mix with a host page's tab or report range.
   const f = list.filters
-  const hasFilters = !!(f.action || f.entityType || f.since || f.until)
-  const reset = () => list.setFilters({ action: undefined, entityType: undefined, since: undefined, until: undefined })
+  const hasFilters = !!(f.action || f.entityType || f.entityId || f.since || f.until)
+  const reset = () => list.setFilters({ action: undefined, entityType: undefined, entityId: undefined, since: undefined, until: undefined })
   const logs = useAuditLogs(
-    { action: f.action, entityType: f.entityType, from: f.since, to: f.until, page: list.page, size: list.size },
+    { action: f.action, entityType: f.entityType, entityId: f.entityId, from: f.since, to: f.until, page: list.page, size: list.size },
     { platformWide },
   )
   const columns = useMemo<Columns<AuditLog>>(
@@ -58,7 +60,7 @@ export function AuditLogTable({ platformWide = false }: { platformWide?: boolean
         showReset={hasFilters}
         onReset={reset}
         actions={
-          <Button variant="outline" size="sm" disabled={!logs.data?.content.length} onClick={() =>
+          <ExportButton variant="outline" size="sm" disabled={!logs.data?.content.length} onClick={() =>
             downloadCsv('audit-log', logs.data?.content ?? [], [
               { header: 'Time', value: (l) => l.occurredAt },
               { header: 'Actor', value: (l) => l.actorName },
@@ -68,13 +70,18 @@ export function AuditLogTable({ platformWide = false }: { platformWide?: boolean
             ])
           }>
             <Download /> Export page
-          </Button>
+          </ExportButton>
         }
       >
         <FilterSelect label="Action" value={f.action} onChange={(v) => list.setFilter('action', v)} options={ACTIONS.map((a) => ({ value: a, label: humanize(a) }))} className="sm:w-56" />
         <FilterSelect label="Record" value={f.entityType} onChange={(v) => list.setFilter('entityType', v)} options={ENTITIES.map((e) => ({ value: e, label: humanize(e) }))} />
         <Input type="date" aria-label="From date" title="From" className="w-full sm:w-40" value={f.since ?? ''} max={f.until} onChange={(e) => list.setFilter('since', e.target.value || undefined)} />
         <Input type="date" aria-label="To date" title="To" className="w-full sm:w-40" value={f.until ?? ''} min={f.since} onChange={(e) => list.setFilter('until', e.target.value || undefined)} />
+        {f.entityId && (
+          <Button variant="outline" size="sm" onClick={() => list.setFilter('entityId', undefined)} aria-label="Show all records again">
+            One record only <X />
+          </Button>
+        )}
       </TableToolbar>
       <DataTable
         caption="Audit log"

@@ -10,14 +10,14 @@ export const deliveryKeys = {
   detail: (societyId: string | null, id: string) => ['deliveries', societyId, 'detail', id] as const,
 }
 
-export function useDeliveries(query: DeliveryListQuery, options: { poll?: boolean } = {}) {
+export function useDeliveries(query: DeliveryListQuery, options: { poll?: boolean; enabled?: boolean } = {}) {
   const societyId = useSocietyStore((s) => s.societyId)
   return useQuery({
     queryKey: deliveryKeys.list(societyId, query),
     queryFn: ({ signal }) => deliveriesApi.list(query, signal),
     placeholderData: keepPreviousData,
     refetchInterval: options.poll === false ? false : POLL.visitors,
-    enabled: !!societyId,
+    enabled: !!societyId && options.enabled !== false,
   })
 }
 

@@ -9,6 +9,7 @@ import { FilterSelect, SearchInput, TableToolbar } from '@/components/tables/Tab
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { useAccess } from '@/hooks/useAccess'
 import { useListParams } from '@/hooks/useListParams'
 import { STAFF_CATEGORY_LABELS, labelOf, optionsFrom } from '@/types/labels'
 import { formatRelative, formatTime, maskMobile } from '@/utils/format'
@@ -25,6 +26,7 @@ export function PresenceBadge({ staff }: { staff: Staff }) {
 
 export function StaffPage() {
   const list = useListParams()
+  const canCreate = useAccess().can('STAFF_CREATE')
   const navigate = useNavigate()
   const staff = useStaffList({
     q: list.q || undefined,
@@ -72,7 +74,7 @@ export function StaffPage() {
       <PageHeader
         title="Domestic help"
         description="Maids, cooks, drivers and other staff who work in the society. Attendance is recorded at the gate."
-        actions={<Button onClick={() => setCreating(true)}><Plus /> Register staff</Button>}
+        actions={canCreate && <Button onClick={() => setCreating(true)}><Plus /> Register staff</Button>}
       />
       <TableToolbar showReset={list.hasActiveFilters} onReset={list.resetFilters}>
         <SearchInput value={list.q} onChange={list.setQ} placeholder="Search name, mobile or pass…" />

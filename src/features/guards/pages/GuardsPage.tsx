@@ -12,6 +12,7 @@ import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { useAccess } from '@/hooks/useAccess'
 import { useListParams } from '@/hooks/useListParams'
 import { errorMessage } from '@/services/apiError'
 import type { ActiveStatus } from '@/types/api'
@@ -53,6 +54,10 @@ export function GuardsPage() {
   const [editing, setEditing] = useState<Guard | null>(null)
   const [assigning, setAssigning] = useState<Guard | null>(null)
   const [toggling, setToggling] = useState<Guard | null>(null)
+  const { can } = useAccess()
+  const canCreate = can('GUARD_CREATE')
+  const canEdit = can('GUARD_EDIT')
+  const canAssign = can('GUARD_ASSIGN')
   const creating = searchParams.get('new') === '1'
   const setCreating = (open: boolean) =>
     setSearchParams((p) => { const n = new URLSearchParams(p); if (open) n.set('new', '1'); else n.delete('new'); return n }, { replace: true })
@@ -87,21 +92,21 @@ export function GuardsPage() {
         id: 'actions',
         header: () => <span className="sr-only">Actions</span>,
         meta: { className: 'text-right' },
-        cell: ({ row }) => (
+        cell: ({ row }) => (canEdit || canAssign) && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${row.original.name}`}><MoreHorizontal /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
-              <DropdownMenuItem onSelect={() => setEditing(row.original)}><Pencil /> Edit</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setAssigning(row.original)} disabled={row.original.status !== 'ACTIVE'}><Route /> {row.original.assignment ? 'Reassign gate' : 'Assign gate'}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setToggling(row.original)} destructive={row.original.status === 'ACTIVE'}><Power /> {row.original.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}</DropdownMenuItem>
+              {canEdit && <DropdownMenuItem onSelect={() => setEditing(row.original)}><Pencil /> Edit</DropdownMenuItem>}
+              {canAssign && <DropdownMenuItem onSelect={() => setAssigning(row.original)} disabled={row.original.status !== 'ACTIVE'}><Route /> {row.original.assignment ? 'Reassign gate' : 'Assign gate'}</DropdownMenuItem>}
+              {canEdit && <DropdownMenuItem onSelect={() => setToggling(row.original)} destructive={row.original.status === 'ACTIVE'}><Power /> {row.original.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}</DropdownMenuItem>}
             </DropdownMenuContent>
           </DropdownMenu>
         ),
       }),
     ],
-    [],
+    [canEdit, canAssign],
   )
 
   return (
@@ -112,7 +117,7 @@ export function GuardsPage() {
         actions={
           <>
             <Button variant="outline" asChild><Link to="/society/gates"><DoorClosed /> Manage gates</Link></Button>
-            <Button onClick={() => setCreating(true)}><ShieldPlus /> Add guard</Button>
+            {canCreate && <Button onClick={() => setCreating(true)}><ShieldPlus /> Add guard</Button>}
           </>
         }
       />
@@ -148,7 +153,7 @@ export function GuardsPage() {
         pagination={guards.data && { page: guards.data.number, size: guards.data.size, totalElements: guards.data.totalElements, totalPages: guards.data.totalPages, onPageChange: list.setPage, onSizeChange: list.setSize }}
       />
 
-      <CreateGuardDialog open={creating} onOpenChange={setCreating} />
+      <CreateGuardDialog open={creating && canCreate} onOpenChange={setCreating} />
       {editing && <EditGuardDialog guard={editing} open onOpenChange={(o) => !o && setEditing(null)} />}
       {assigning && <AssignGateDialog guard={assigning} open onOpenChange={(o) => !o && setAssigning(null)} />}
       <ConfirmDialog

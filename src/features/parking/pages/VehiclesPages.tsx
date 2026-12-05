@@ -10,6 +10,7 @@ import { columnHelper, type Columns } from '@/components/tables/columns'
 import { DataTable } from '@/components/tables/DataTable'
 import { FilterSelect, SearchInput, TableToolbar } from '@/components/tables/TableToolbar'
 import { Badge } from '@/components/ui/badge'
+import { ExportButton } from '@/components/tables/ExportButton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -96,6 +97,7 @@ export function VehiclesPage() {
   const list = useListParams({ sort: 'createdAt,desc' })
   const navigate = useNavigate()
   const { can } = useAccess()
+  const canApprove = can('VEHICLE_APPROVE')
   const review = useVehicleReview()
   const [registering, setRegistering] = useState(false)
   const view = VIEWS.find((v) => v.id === list.filters.view) ?? VIEWS[0]
@@ -172,7 +174,7 @@ export function VehiclesPage() {
         header: () => <span className="sr-only">Actions</span>,
         meta: { className: 'text-right' },
         cell: ({ row }) =>
-          row.original.registration.status === 'PENDING' && row.original.active ? (
+          canApprove && row.original.registration.status === 'PENDING' && row.original.active ? (
             <div className="flex justify-end gap-1.5">
               <Button size="sm" variant="outline" onClick={() => review.open('approve', row.original)}>
                 <Check className="text-success" /> Approve
@@ -188,7 +190,7 @@ export function VehiclesPage() {
           ),
       }),
     ],
-    [review],
+    [review, canApprove],
   )
 
   return (
@@ -197,7 +199,7 @@ export function VehiclesPage() {
         title={pendingView ? 'Vehicle approvals' : 'Vehicles'}
         description="Resident, visitor, paid, society, staff, service and emergency vehicles of the society."
         actions={
-          can('VEHICLE_MANAGE') && (
+          can('VEHICLE_CREATE') && (
             <Button onClick={() => setRegistering(true)}>
               <Car /> Register vehicle
             </Button>
@@ -218,7 +220,7 @@ export function VehiclesPage() {
         showReset={list.hasActiveFilters && Object.keys(list.filters).some((k) => k !== 'view')}
         onReset={() => list.setFilters({ q: undefined, status: undefined, active: undefined, flatId: undefined })}
         actions={
-          <Button
+          <ExportButton
             variant="outline"
             size="sm"
             disabled={!vehicles.data?.content.length}
@@ -241,7 +243,7 @@ export function VehiclesPage() {
             }
           >
             <Download /> Export page
-          </Button>
+          </ExportButton>
         }
       >
         <SearchInput value={list.q} onChange={list.setQ} placeholder="Search number, make, owner or flat…" />
@@ -276,7 +278,7 @@ export function VehiclesPage() {
               {VEHICLE_TYPE_LABELS[v.vehicleType]} · {VEHICLE_CATEGORY_LABELS[v.category]} · {v.flat?.label ?? v.ownerName ?? '—'}
               {v.assignedSlot ? ` · slot ${v.assignedSlot.number}` : ''}
             </p>
-            {v.registration.status === 'PENDING' && v.active && (
+            {canApprove && v.registration.status === 'PENDING' && v.active && (
               <div className="flex gap-2 pt-1">
                 <Button size="sm" variant="outline" className="flex-1" onClick={() => review.open('approve', v)}>
                   <Check className="text-success" /> Approve
@@ -315,7 +317,8 @@ export function VehicleDetailPage() {
   if (vehicle.error || !vehicle.data) return <ErrorState error={vehicle.error} onRetry={() => vehicle.refetch()} />
   const v = vehicle.data
   const status = v.registration.status
-  const canManage = can('VEHICLE_MANAGE')
+  const canApprove = can('VEHICLE_APPROVE')
+  const canEdit = can('VEHICLE_EDIT')
   const approved = status === 'APPROVED' && v.active
 
   return (
@@ -332,14 +335,13 @@ export function VehicleDetailPage() {
         }
         description={`${VEHICLE_CATEGORY_LABELS[v.category]} vehicle · ${[v.make, v.model, v.color].filter(Boolean).join(' · ') || VEHICLE_TYPE_LABELS[v.vehicleType]}`}
         actions={
-          canManage && (
-            <>
-              {v.active && (status === 'PENDING' || status === 'REJECTED' || status === 'SUSPENDED') && (
+          <>
+              {canApprove && v.active && (status === 'PENDING' || status === 'REJECTED' || status === 'SUSPENDED') && (
                 <Button variant="success" onClick={() => review.open('approve', v)}>
                   <ShieldCheck /> {status === 'SUSPENDED' ? 'Reinstate' : 'Approve'}
                 </Button>
               )}
-              {v.active && status === 'PENDING' && (
+              {canApprove && v.active && status === 'PENDING' && (
                 <Button variant="outline" onClick={() => review.open('reject', v)}>
                   <X /> Reject
                 </Button>
@@ -354,19 +356,22 @@ export function VehicleDetailPage() {
                   <Ticket /> Issue permit
                 </Button>
               )}
-              <Button variant="outline" onClick={() => setEditing(true)}>
-                <Pencil /> Edit
-              </Button>
-              {approved && (
+              {canEdit && (
+                <Button variant="outline" onClick={() => setEditing(true)}>
+                  <Pencil /> Edit
+                </Button>
+              )}
+              {canApprove && approved && (
                 <Button variant="outline" onClick={() => review.open('suspend', v)}>
                   <Ban /> Suspend
                 </Button>
               )}
-              <Button variant="outline" onClick={() => setToggling(true)}>
-                <Power /> {v.active ? 'Deactivate' : 'Reactivate'}
-              </Button>
-            </>
-          )
+              {canEdit && (
+                <Button variant="outline" onClick={() => setToggling(true)}>
+                  <Power /> {v.active ? 'Deactivate' : 'Reactivate'}
+                </Button>
+              )}
+          </>
         }
       />
 

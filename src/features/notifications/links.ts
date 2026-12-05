@@ -1,7 +1,15 @@
 import type { AppNotification } from './api'
 
+/**
+ * The backend sends "New resident request" to society admins without a referenceType/referenceId
+ * (ResidentService and FlatRequestService). Its RESIDENCE type routes the mobile app to "My homes",
+ * so it cannot be used here; the title is the only marker.
+ */
+const RESIDENT_REQUEST_TITLE = 'New resident request'
+
 /** Where a notification leads in the dashboard (based on the backend's referenceType). */
-export function notificationLink(n: Pick<AppNotification, 'referenceType' | 'referenceId'>): string | null {
+export function notificationLink(n: Pick<AppNotification, 'referenceType' | 'referenceId' | 'title'>): string | null {
+  if (!n.referenceType && n.title === RESIDENT_REQUEST_TITLE) return '/society/residents/pending'
   if (!n.referenceId) return null
   switch (n.referenceType) {
     case 'VISITOR':

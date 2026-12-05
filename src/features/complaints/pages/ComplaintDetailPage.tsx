@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Label, Textarea } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { useAccess } from '@/hooks/useAccess'
 import { errorMessage, toApiError } from '@/services/apiError'
 import { COMPLAINT_CATEGORY_LABELS, COMPLAINT_STATUS_LABELS, labelOf } from '@/types/labels'
 import { cn } from '@/utils/cn'
@@ -38,6 +39,8 @@ export function ComplaintDetailPage() {
   const [remarks, setRemarks] = useState('')
   const [comment, setComment] = useState('')
   const [internal, setInternal] = useState(false)
+  // Status changes and comments need COMPLAINT_EDIT; everyone on this page may read (COMPLAINT_VIEW).
+  const canWork = useAccess().can('COMPLAINT_EDIT')
 
   if (complaint.isLoading) return <PageSkeleton />
   if (complaint.error || !complaint.data) return <ErrorState error={complaint.error} onRetry={() => complaint.refetch()} />
@@ -70,11 +73,15 @@ export function ComplaintDetailPage() {
         description={`${c.ticketNumber} · ${labelOf(COMPLAINT_CATEGORY_LABELS, c.category)} · ${c.flat.label}`}
         backTo="/society/complaints"
         backLabel="Complaints"
-        actions={next.map((s) => (
-          <Button key={s} variant={s === 'RESOLVED' ? 'success' : s === 'CLOSED' ? 'outline' : 'default'} onClick={() => setTarget(s)}>
-            {ACTION_LABEL[s]}
-          </Button>
-        ))}
+        actions={
+          canWork && next.length > 0
+            ? next.map((s) => (
+                <Button key={s} variant={s === 'RESOLVED' ? 'success' : s === 'CLOSED' ? 'outline' : 'default'} onClick={() => setTarget(s)}>
+                  {ACTION_LABEL[s]}
+                </Button>
+              ))
+            : undefined
+        }
       />
 
       <div className="grid gap-4 xl:grid-cols-3">
@@ -114,7 +121,7 @@ export function ComplaintDetailPage() {
             <CardHeader>
               <div>
                 <CardTitle>Comments</CardTitle>
-                <CardDescription>Public comments are visible to the residents of {c.flat.label}. Internal notes are for administrators only.</CardDescription>
+                <CardDescription>Public comments are visible to the residents of {c.flat.label}. Internal notes are for society staff only.</CardDescription>
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -134,6 +141,7 @@ export function ComplaintDetailPage() {
                   </li>
                 ))}
               </ul>
+              {canWork && (
               <form
                 className="space-y-2 border-t border-border pt-4"
                 onSubmit={(e) => {
@@ -157,6 +165,7 @@ export function ComplaintDetailPage() {
                   </Button>
                 </div>
               </form>
+              )}
             </CardContent>
           </Card>
         </div>

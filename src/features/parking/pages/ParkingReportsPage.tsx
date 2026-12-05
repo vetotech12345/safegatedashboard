@@ -8,6 +8,7 @@ import { StatCard } from '@/components/feedback/StatCard'
 import { InlineAlert, NotAvailable } from '@/components/feedback/States'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { FilterSelect, TableToolbar } from '@/components/tables/TableToolbar'
+import { ExportButton } from '@/components/tables/ExportButton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { DateRangeFilter } from '@/features/reports/components/DateRangeFilter'
@@ -156,7 +157,7 @@ export function ParkingReportsPage() {
         actions={
           <>
             <Button variant="outline" onClick={() => window.print()}><Printer /> Print / save as PDF</Button>
-            <Button variant="outline" onClick={exportSummary} disabled={!sr || !rv}><Download /> Export CSV</Button>
+            <ExportButton variant="outline" onClick={exportSummary} disabled={!sr || !rv}><Download /> Export CSV</ExportButton>
           </>
         }
       />

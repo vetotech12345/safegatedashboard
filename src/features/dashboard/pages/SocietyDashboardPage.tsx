@@ -42,6 +42,7 @@ import { useAccess } from '@/hooks/useAccess'
 import { errorMessage } from '@/services/apiError'
 import { COMPLAINT_STATUS_LABELS, DELIVERY_CATEGORY_LABELS, NOTICE_CATEGORY_LABELS, VISITOR_STATUS_LABELS, labelOf } from '@/types/labels'
 import { daysAgo, formatPercent, formatRelative, formatShortDay, formatTime, toLocalDateString } from '@/utils/format'
+import { NOTICE_WORK } from '@/utils/permissions'
 import { useToday } from '@/hooks/useToday'
 import { WidgetCard, WidgetRow } from '../components/Widgets'
 
@@ -67,17 +68,34 @@ export function SocietyDashboardPage() {
   const visitorReport = useVisitorReport(visitorRange)
   const deliveryReport = useDeliveryReport(shortRange)
   const complaintReport = useComplaintReport({ from: toLocalDateString(daysAgo(29)), to: today })
-  const recentVisitors = useVisitors({ scope: 'HISTORY', size: 6 })
-  const insideVisitors = useVisitors({ scope: 'INSIDE', size: 5 })
-  const activeDeliveries = useDeliveries({ scope: 'ACTIVE', size: 5 })
-  const pendingResidents = useResidents({ status: 'PENDING', size: 5 })
-  const complaints = useComplaints({ size: 5, sort: 'createdAt,desc' })
-  const notices = useNotices({ includeDrafts: true, size: 4 })
+  // Widgets of modules the role cannot read are left out (their lists would be refused).
+  const seesVisitors = can('VISITOR_LOG_VIEW')
+  const seesDeliveries = can('DELIVERY_LOG_VIEW')
+  const seesResidents = can('RESIDENT_VIEW')
+  const seesComplaints = can('COMPLAINT_VIEW')
+  const seesNotices = NOTICE_WORK.some(can)
+  const canApproveResidents = can('RESIDENT_APPROVE')
+  const recentVisitors = useVisitors({ scope: 'HISTORY', size: 6 }, { enabled: seesVisitors })
+  const insideVisitors = useVisitors({ scope: 'INSIDE', size: 5 }, { enabled: seesVisitors })
+  const activeDeliveries = useDeliveries({ scope: 'ACTIVE', size: 5 }, { enabled: seesDeliveries })
+  const pendingResidents = useResidents({ status: 'PENDING', size: 5 }, { enabled: seesResidents })
+  const complaints = useComplaints({ size: 5, sort: 'createdAt,desc' }, { enabled: seesComplaints })
+  const notices = useNotices({ includeDrafts: true, size: 4 }, { enabled: seesNotices })
   const approve = useApproveResident()
   const reject = useRejectResident()
   const [rejecting, setRejecting] = useState<{ id: string; name: string } | null>(null)
 
   const d = dashboard.data
+  const quickActions = [
+    { to: '/society/residents?new=1', label: 'Add resident', icon: UserPlus, allowed: can('RESIDENT_CREATE') },
+    { to: '/society/guards?new=1', label: 'Add guard', icon: ShieldCheck, allowed: can('GUARD_CREATE') },
+    { to: '/society/notices/new', label: 'New notice', icon: Megaphone, allowed: can('NOTICE_CREATE') },
+    { to: '/society/visitors?view=pending', label: 'Pending visitors', icon: UserRound, allowed: seesVisitors },
+    { to: '/society/complaints?status=OPEN', label: 'Open complaints', icon: MessageSquareWarning, allowed: seesComplaints },
+    { to: '/society/towers', label: 'Towers & flats', icon: Building, allowed: can('STRUCTURE_MANAGE') },
+    { to: '/society/parking/vehicles?view=pending', label: 'Vehicle approvals', icon: Car, allowed: can('VEHICLE_VIEW') && can('VEHICLE_APPROVE') },
+    { to: '/society/parking/requests', label: 'Parking requests', icon: Inbox, allowed: can('PARKING_ALLOCATION_MANAGE') },
+  ].filter((a) => a.allowed)
   const daily = useMemo(() => (visitorReport.data?.daily ?? []).slice(-14).map((x) => ({ label: formatShortDay(x.date), value: x.total })), [visitorReport.data])
   const weekly = useMemo(() => toWeeks(visitorReport.data?.daily ?? []), [visitorReport.data])
   const deliveriesDaily = useMemo(() => (deliveryReport.data?.daily ?? []).map((x) => ({ label: formatShortDay(x.date), value: x.total })), [deliveryReport.data])
@@ -184,6 +202,7 @@ export function SocietyDashboardPage() {
       </section>
 
       <section className="mt-6 grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        {seesResidents && (
         <WidgetCard
           title="Pending resident approvals"
           viewAllTo="/society/residents/pending"
@@ -203,6 +222,8 @@ export function SocietyDashboardPage() {
                     {r.flat.label} · {r.occupancy === 'TENANT' ? 'Tenant' : 'Owner'} · {formatRelative(r.createdAt)}
                   </span>
                 </Link>
+                {canApproveResidents && (
+                <>
                 <Button
                   size="icon-sm"
                   variant="outline"
@@ -221,11 +242,15 @@ export function SocietyDashboardPage() {
                 <Button size="icon-sm" variant="outline" aria-label={`Reject ${r.name}`} title="Reject" onClick={() => setRejecting({ id: r.id, name: r.name })}>
                   <X className="text-danger" />
                 </Button>
+                </>
+                )}
               </li>
             ))}
           </ul>
         </WidgetCard>
+        )}
 
+        {seesVisitors && (
         <WidgetCard
           title="Recent visitors"
           viewAllTo="/society/visitors"
@@ -250,7 +275,9 @@ export function SocietyDashboardPage() {
             ))}
           </ul>
         </WidgetCard>
+        )}
 
+        {seesComplaints && (
         <WidgetCard
           title="Latest complaints"
           viewAllTo="/society/complaints"
@@ -274,7 +301,9 @@ export function SocietyDashboardPage() {
             ))}
           </ul>
         </WidgetCard>
+        )}
 
+        {(seesVisitors || seesDeliveries) && (
         <WidgetCard
           title="Security gate activity"
           description="Inside the premises right now"
@@ -315,7 +344,9 @@ export function SocietyDashboardPage() {
             ))}
           </ul>
         </WidgetCard>
+        )}
 
+        {seesNotices && (
         <WidgetCard
           title="Recent notices"
           viewAllTo="/society/notices"
@@ -339,22 +370,15 @@ export function SocietyDashboardPage() {
             ))}
           </ul>
         </WidgetCard>
+        )}
 
+        {quickActions.length > 0 && (
         <Card>
           <CardHeader className="pb-3">
             <CardTitle>Quick actions</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-2 pt-0">
-            {[
-              { to: '/society/residents?new=1', label: 'Add resident', icon: UserPlus },
-              { to: '/society/guards?new=1', label: 'Add guard', icon: ShieldCheck },
-              { to: '/society/notices/new', label: 'New notice', icon: Megaphone },
-              { to: '/society/visitors?view=pending', label: 'Pending visitors', icon: UserRound },
-              { to: '/society/complaints?status=OPEN', label: 'Open complaints', icon: MessageSquareWarning },
-              { to: '/society/towers', label: 'Towers & flats', icon: Building },
-              ...(can('VEHICLE_MANAGE') ? [{ to: '/society/parking/vehicles?view=pending', label: 'Vehicle approvals', icon: Car }] : []),
-              ...(can('PARKING_ALLOCATION_MANAGE') ? [{ to: '/society/parking/requests', label: 'Parking requests', icon: Inbox }] : []),
-            ].map(({ to, label, icon: Icon }) => (
+            {quickActions.map(({ to, label, icon: Icon }) => (
               <Link
                 key={to}
                 to={to}
@@ -365,6 +389,7 @@ export function SocietyDashboardPage() {
             ))}
           </CardContent>
         </Card>
+        )}
       </section>
 
       <ConfirmDialog

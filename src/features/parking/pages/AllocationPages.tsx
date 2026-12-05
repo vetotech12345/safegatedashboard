@@ -8,6 +8,7 @@ import { columnHelper, type Columns } from '@/components/tables/columns'
 import { DataTable } from '@/components/tables/DataTable'
 import { FilterSelect, SearchInput, TableToolbar } from '@/components/tables/TableToolbar'
 import { Badge } from '@/components/ui/badge'
+import { ExportButton } from '@/components/tables/ExportButton'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -170,7 +171,7 @@ export function AllocationsPage() {
         showReset={!!(list.filters.type || scoped)}
         onReset={() => list.setFilters({ type: undefined, slotId: undefined, vehicleId: undefined, flatId: undefined })}
         actions={
-          <Button
+          <ExportButton
             variant="outline"
             size="sm"
             disabled={!allocations.data?.content.length}
@@ -190,7 +191,7 @@ export function AllocationsPage() {
             }
           >
             <Download /> Export page
-          </Button>
+          </ExportButton>
         }
       >
         <FilterSelect label="Type" value={list.filters.type} onChange={(v) => list.setFilter('type', v)} options={optionsFrom(ALLOCATION_TYPE_LABELS)} />
@@ -355,7 +356,7 @@ export function PermitsPage() {
         showReset={list.hasActiveFilters}
         onReset={list.resetFilters}
         actions={
-          <Button
+          <ExportButton
             variant="outline"
             size="sm"
             disabled={!permits.data?.content.length}
@@ -375,7 +376,7 @@ export function PermitsPage() {
             }
           >
             <Download /> Export page
-          </Button>
+          </ExportButton>
         }
       >
         <SearchInput value={list.q} onChange={list.setQ} placeholder="Permit number, vehicle or holder…" />

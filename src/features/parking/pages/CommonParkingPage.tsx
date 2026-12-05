@@ -90,7 +90,7 @@ export function CommonParkingPage() {
       <PageHeader
         title="Society & common parking"
         description="Society-owned, maintenance, staff, service and emergency vehicles, kept apart from resident vehicles, and the reserved and common slots they use."
-        actions={can('VEHICLE_MANAGE') && <Button onClick={() => setRegistering(true)}><Plus /> Register society vehicle</Button>}
+        actions={can('VEHICLE_CREATE') && <Button onClick={() => setRegistering(true)}><Plus /> Register society vehicle</Button>}
       />
       <Tabs value={category} onValueChange={(v) => list.setFilter('category', v === 'SOCIETY' ? undefined : v)}>
         <TabsList className="mb-4">

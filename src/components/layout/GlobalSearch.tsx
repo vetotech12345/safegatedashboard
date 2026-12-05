@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useAccess } from '@/hooks/useAccess'
 import { cn } from '@/utils/cn'
-import { accountNav, parkingNav, platformNav, societyNav, type NavItem } from './navigation'
+import { accountNav, navAllowed, parkingNav, platformNav, societyNav, type NavItem } from './navigation'
 
 interface Command {
   id: string
@@ -43,7 +43,7 @@ export function GlobalSearch() {
       ...(societyId ? societyNav.items : []),
       ...(societyId ? parkingNav.items : []),
       ...accountNav,
-    ].filter((i) => !i.permission || can(i.permission))
+    ].filter((i) => navAllowed(i, can))
     const pageHits = pages
       .filter((i) => !q || i.label.toLowerCase().includes(q) || i.keywords?.includes(q))
       .map((i) => ({ id: `page:${i.to}`, label: i.label, hint: 'Go to page', to: i.to, icon: i.icon }))
@@ -58,10 +58,10 @@ export function GlobalSearch() {
       add('RESIDENT_VIEW', 'Residents', '/society/residents', icon('/society/residents'))
       add('VISITOR_LOG_VIEW', 'Visitors', '/society/visitors', icon('/society/visitors'))
       add('STRUCTURE_MANAGE', 'Flats', '/society/flats', icon('/society/towers'))
-      add('COMPLAINT_MANAGE', 'Complaints', '/society/complaints', icon('/society/complaints'))
+      add('COMPLAINT_VIEW', 'Complaints', '/society/complaints', icon('/society/complaints'))
       add('STAFF_VIEW', 'Domestic help', '/society/domestic-help', icon('/society/domestic-help'))
       const parkingIcon = (to: string) => parkingNav.items.find((i) => i.to === to)!.icon
-      add('VEHICLE_MANAGE', 'Vehicles', '/society/parking/vehicles', parkingIcon('/society/parking/vehicles'))
+      add('VEHICLE_VIEW', 'Vehicles', '/society/parking/vehicles', parkingIcon('/society/parking/vehicles'))
       add('PARKING_LOG_VIEW', 'Vehicle entries', '/society/parking/sessions', parkingIcon('/society/parking/sessions'))
     }
     if (q && isSuperAdmin) {

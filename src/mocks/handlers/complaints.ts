@@ -2,7 +2,8 @@
 
 import { COMPLAINT_TRANSITIONS, type ComplaintStatus } from '@/features/complaints/types'
 import { COMPLAINT_STATUS_LABELS } from '@/types/labels'
-import { adminContext, flatRef, flatResidentIds, inScope, notify, societyAdminIds, toComplaint } from '../context'
+import { adminContext, displayName, flatRef, flatResidentIds, hasPermission, inScope, notify, toComplaint, userIdsWithPermission } from '../context'
+import type { UserRow } from '../db'
 import { applySort, bodyOf, fail, matchesQuery, paginate, pageParams, route } from '../http'
 import { newId } from '../prng'
 import { trimToNull, Validator } from '../validate'
@@ -23,6 +24,16 @@ route('GET', '/complaints', ({ req, db }) => {
   return { ...result, content: result.content.map((c) => toComplaint(db, c.id)) }
 })
 
+/** ComplaintService.assignees: active staff holding COMPLAINT_EDIT, by name (for COMPLAINT_ASSIGN). */
+route('GET', '/complaints/assignees', ({ req, db }) => {
+  const { societyId } = adminContext(db, req)
+  return userIdsWithPermission(db, societyId, 'COMPLAINT_EDIT')
+    .map((id) => db.users.find((u) => u.id === id))
+    .filter((u): u is UserRow => !!u && u.status === 'ACTIVE')
+    .map((u) => ({ id: u.id, name: displayName(u) }))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+})
+
 route('GET', '/complaints/:id', ({ req, db }) => {
   const { societyId } = adminContext(db, req)
   return toComplaint(db, inScope(db.complaints.find((c) => c.id === req.params.id), societyId, NOT_FOUND).id)
@@ -33,10 +44,15 @@ route('PUT', '/complaints/:id', ({ req, db }) => {
   const c = inScope(db.complaints.find((x) => x.id === req.params.id), societyId, NOT_FOUND)
   const body = bodyOf<{ assignedToUserId: string | null; adminRemarks: string | null }>(req)
   new Validator().maxLength(body.adminRemarks, 500, 'adminRemarks').done()
+  // ComplaintService.update: assigning needs COMPLAINT_ASSIGN, remarks need COMPLAINT_EDIT.
+  if (body.assignedToUserId && !hasPermission(db, user, societyId, 'COMPLAINT_ASSIGN')) throw fail.forbidden('ACCESS_DENIED', 'Your role may not assign complaints.')
+  if (body.adminRemarks != null && !hasPermission(db, user, societyId, 'COMPLAINT_EDIT')) {
+    throw fail.forbidden('ACCESS_DENIED', 'Your role may assign complaints but not change them.')
+  }
   const now = new Date().toISOString()
   if (body.assignedToUserId) {
-    if (!societyAdminIds(db, societyId).includes(body.assignedToUserId)) {
-      throw fail.field('INVALID_ASSIGNEE', 'assignedToUserId', 'Complaints can only be assigned to administrators of the society.')
+    if (!userIdsWithPermission(db, societyId, 'COMPLAINT_EDIT').includes(body.assignedToUserId)) {
+      throw fail.field('INVALID_ASSIGNEE', 'assignedToUserId', 'Complaints can only be assigned to staff who handle complaints in this society.')
     }
     if (c.assignedToUserId !== body.assignedToUserId) {
       c.assignedToUserId = body.assignedToUserId

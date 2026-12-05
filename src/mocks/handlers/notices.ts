@@ -1,6 +1,6 @@
 // DEVELOPMENT ONLY. Mock of notices/controller/NoticeController.java (admin side).
 
-import { adminContext, audit, flatResidentIds, inScope, notify, toNotice } from '../context'
+import { adminContext, audit, flatResidentIds, hasPermission, inScope, notify, requireAdmin, toNotice } from '../context'
 import type { MockDb, NoticeRow } from '../db'
 import { bodyOf, fail, paginate, pageParams, route } from '../http'
 import { newId } from '../prng'
@@ -95,10 +95,11 @@ route('GET', '/notices/:id', ({ req, db }) => {
 route('POST', '/notices', ({ req, db }) => {
   const body = bodyOf<NoticeBody>(req)
   const { user, societyId } = adminContext(db, req, body.societyId)
+  if (body.publish) requireAdmin(db, user, societyId, 'NOTICE_PUBLISH')
   validate(db, societyId, body)
   const now = new Date().toISOString()
   const row: NoticeRow = {
-    id: newId(), societyId, title: '', body: '', category: 'GENERAL', publishedAt: null, postedBy: 'Society Office', important: false,
+    id: newId(), societyId, createdBy: user.id, title: '', body: '', category: 'GENERAL', publishedAt: null, postedBy: 'Society Office', important: false,
     audienceType: 'RESIDENTS', towerIds: [], status: 'DRAFT', attachments: [], createdAt: now, updatedAt: now, deleted: false,
   }
   apply(row, body)
@@ -141,6 +142,9 @@ route('DELETE', '/notices/:id', ({ req, db }) => {
 route('POST', '/notices/:id/attachments', ({ req, db }) => {
   const { user, societyId } = adminContext(db, req)
   const row = findNotice(db, req.params.id, societyId)
+  // NoticeService.requireForAttachment: NOTICE_EDIT, or the author's own draft with NOTICE_CREATE.
+  const ownDraft = row.status === 'DRAFT' && row.createdBy === user.id && hasPermission(db, user, societyId, 'NOTICE_CREATE')
+  if (!ownDraft) requireAdmin(db, user, societyId, 'NOTICE_EDIT')
   const file = req.body instanceof FormData ? req.body.get('file') : null
   if (!(file instanceof Blob)) throw fail.validation([{ field: 'file', message: 'Choose a file' }])
   if (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {

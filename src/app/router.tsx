@@ -33,6 +33,7 @@ const complaints = () => import('@/features/complaints/pages')
 const notices = () => import('@/features/notices/pages')
 const reports = () => import('@/features/reports/pages')
 const users = () => import('@/features/users/pages')
+const roles = () => import('@/features/roles/pages')
 const settings = () => import('@/features/settings/pages')
 const notifications = () => import('@/features/notifications/pages')
 // Vehicles & parking: one chunk per page group.
@@ -158,6 +159,21 @@ export const routes: RouteObject[] = [
                     ],
                   },
                   { path: 'users', ...page(users, 'PlatformUsersPage', 'Users & Permissions') },
+                  {
+                    path: 'roles',
+                    handle: { crumb: 'Role templates' } satisfies RouteHandle,
+                    children: [
+                      { index: true, ...page(roles, 'PlatformRolesPage') },
+                      {
+                        path: ':code',
+                        handle: { crumb: 'Details' } satisfies RouteHandle,
+                        children: [
+                          { index: true, ...page(roles, 'PlatformRoleDetailPage') },
+                          { path: 'edit', ...page(roles, 'PlatformRoleFormPage', 'Edit') },
+                        ],
+                      },
+                    ],
+                  },
                   { path: 'reports', ...page(reports, 'PlatformReportsPage', 'Platform reports') },
                   { path: 'settings', ...page(settings, 'PlatformSettingsPage', 'Platform settings') },
                 ],
@@ -239,7 +255,34 @@ export const routes: RouteObject[] = [
                     ],
                   },
                   { path: 'reports', ...page(reports, 'SocietyReportsPage', 'Reports') },
-                  { path: 'users', ...page(users, 'SocietyUsersPage', 'Users & Permissions') },
+                  // Replaced by "Team & access" (configurable roles); old links keep working.
+                  { path: 'users', element: <Navigate to="/society/team" replace /> },
+                  {
+                    path: 'team',
+                    element: <RequirePermission permission="ROLE_VIEW" />,
+                    handle: { crumb: 'Team & access' } satisfies RouteHandle,
+                    children: [
+                      { index: true, ...page(roles, 'TeamPage') },
+                      { path: ':userId', ...page(roles, 'MemberAccessPage', 'Access') },
+                    ],
+                  },
+                  {
+                    path: 'roles',
+                    element: <RequirePermission permission="ROLE_VIEW" />,
+                    handle: { crumb: 'Roles & permissions' } satisfies RouteHandle,
+                    children: [
+                      { index: true, ...page(roles, 'SocietyRolesPage') },
+                      { path: 'new', ...page(roles, 'SocietyRoleFormPage', 'New role') },
+                      {
+                        path: ':code',
+                        handle: { crumb: 'Details' } satisfies RouteHandle,
+                        children: [
+                          { index: true, ...page(roles, 'SocietyRoleDetailPage') },
+                          { path: 'edit', ...page(roles, 'SocietyRoleFormPage', 'Edit') },
+                        ],
+                      },
+                    ],
+                  },
                   { path: 'audit', ...page(reports, 'AuditLogPage', 'Audit log') },
                   { path: 'settings', ...page(settings, 'SocietySettingsPage', 'Settings') },
                   parkingRoutes,

@@ -1,7 +1,7 @@
 // DEVELOPMENT ONLY. Mock of society/controller/{Society,Platform,Lookup}Controller.java.
 
 import type { Society, SocietySettings } from '@/features/societies/types'
-import { activeMemberships, audit, authenticate, currentSocietyId, isSocietyAdmin, requireSuperAdmin } from '../context'
+import { activeMemberships, audit, authenticate, currentSocietyId, ensureAnotherAdmin, hasPermission, isSocietyAdmin, requireSuperAdmin } from '../context'
 import { applySort, bodyOf, fail, matchesQuery, paginate, pageParams, route, type MockRequest } from '../http'
 import type { MockDb } from '../db'
 import { newId } from '../prng'
@@ -10,11 +10,15 @@ import { normalizeMobile, trimToNull, Validator } from '../validate'
 const SORT_FIELDS = ['name', 'code', 'city', 'createdAt', 'status']
 const PIN_RE = /^[A-Za-z0-9 -]{3,10}$/
 
-/** A society the caller administers (super admin: any). Others are reported as not found. */
-function societyFor(db: MockDb, req: MockRequest) {
+/**
+ * A society the caller works in with a staff role (super admin: any) and holds `permission` in
+ * (SocietyService: SOCIETY_VIEW to read, SOCIETY_UPDATE to change). Other societies are reported as not found.
+ */
+function societyFor(db: MockDb, req: MockRequest, permission = 'SOCIETY_VIEW') {
   const user = authenticate(db, req)
   const society = db.societies.find((s) => s.id === req.params.id)
   if (!society || !isSocietyAdmin(db, user, society.id)) throw fail.notFound('SOCIETY_NOT_FOUND', 'This society does not exist.')
+  if (!hasPermission(db, user, society.id, permission)) throw fail.forbidden()
   if (!user.superAdmin && society.status !== 'ACTIVE') throw fail.forbidden('SOCIETY_INACTIVE', 'This society is not active.')
   return { user, society }
 }
@@ -112,7 +116,7 @@ route('POST', '/societies', ({ req, db }) => {
 route('GET', '/societies/:id', ({ req, db }) => societyFor(db, req).society)
 
 route('PUT', '/societies/:id', ({ req, db }) => {
-  const { user, society } = societyFor(db, req)
+  const { user, society } = societyFor(db, req, 'SOCIETY_UPDATE')
   const body = bodyOf<Society>(req)
   validateDetails(body).done()
   applyDetails(society, body)
@@ -144,7 +148,7 @@ route('GET', '/societies/:id/settings', ({ req, db }) => {
 })
 
 route('PUT', '/societies/:id/settings', ({ req, db }) => {
-  const { user, society } = societyFor(db, req)
+  const { user, society } = societyFor(db, req, 'SOCIETY_UPDATE')
   const body = bodyOf<SocietySettings>(req)
   const inRange = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
   new Validator()
@@ -209,6 +213,7 @@ route('DELETE', '/societies/:id/admins/:userId', ({ req, db }) => {
   if (!society) throw fail.notFound('SOCIETY_NOT_FOUND', 'This society does not exist.')
   const membership = db.memberships.find((m) => m.userId === req.params.userId && m.societyId === society.id && m.role === 'SOCIETY_ADMIN' && m.status === 'ACTIVE')
   if (!membership) throw fail.notFound('USER_NOT_FOUND', 'This user does not exist.')
+  ensureAnotherAdmin(db, society.id, membership.userId)
   membership.status = 'INACTIVE'
   const u = db.users.find((x) => x.id === membership.userId)
   audit(db, society.id, actor, 'SOCIETY_ADMIN_REMOVED', 'USER', membership.userId, `${u?.name ?? 'Administrator'} removed from ${society.name}`)

@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useAccess } from '@/hooks/useAccess'
 import { errorMessage } from '@/services/apiError'
 import { NOTICE_CATEGORY_LABELS, labelOf } from '@/types/labels'
 import { formatDateTime } from '@/utils/format'
@@ -25,11 +26,14 @@ export function NoticeDetailPage() {
   const attach = useAttachToNotice()
   const [dialog, setDialog] = useState<'publish' | 'delete' | null>(null)
   const [files, setFiles] = useState<File[]>([])
+  const { can } = useAccess()
 
   if (notice.isLoading) return <PageSkeleton />
   if (notice.error || !notice.data) return <ErrorState error={notice.error} onRetry={() => notice.refetch()} />
   const n = notice.data
   const draft = n.status === 'DRAFT'
+  // The backend also lets staff who may only create notices attach files to their own draft.
+  const canAttach = can('NOTICE_EDIT') || (draft && can('NOTICE_CREATE'))
 
   const uploadFiles = async () => {
     for (const f of files) {
@@ -54,13 +58,13 @@ export function NoticeDetailPage() {
         backLabel="Notices"
         actions={
           <>
-            <Button variant="outline" onClick={() => setDialog('delete')}><Trash2 /> Delete</Button>
-            <Button variant="outline" asChild><Link to={`/society/notices/${n.id}/edit`}><Pencil /> Edit</Link></Button>
-            {draft && <Button onClick={() => setDialog('publish')}><Send /> Publish</Button>}
+            {can('NOTICE_DELETE') && <Button variant="outline" onClick={() => setDialog('delete')}><Trash2 /> Delete</Button>}
+            {can('NOTICE_EDIT') && <Button variant="outline" asChild><Link to={`/society/notices/${n.id}/edit`}><Pencil /> Edit</Link></Button>}
+            {draft && can('NOTICE_PUBLISH') && <Button onClick={() => setDialog('publish')}><Send /> Publish</Button>}
           </>
         }
       />
-      {draft && <InlineAlert className="mb-4" title="Draft">Only administrators can see this notice until it is published.</InlineAlert>}
+      {draft && <InlineAlert className="mb-4" title="Draft">Only staff who work on notices can see this notice until it is published.</InlineAlert>}
 
       <div className="grid gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">
@@ -105,6 +109,7 @@ export function NoticeDetailPage() {
               />
             </CardContent>
           </Card>
+          {canAttach && (
           <Card>
             <CardHeader><CardTitle>Add attachments</CardTitle></CardHeader>
             <CardContent className="space-y-3">
@@ -114,6 +119,7 @@ export function NoticeDetailPage() {
               )}
             </CardContent>
           </Card>
+          )}
         </div>
       </div>
 

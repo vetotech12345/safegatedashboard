@@ -9,13 +9,13 @@ export const noticeKeys = {
   detail: (societyId: string | null, id: string) => ['notices', societyId, 'detail', id] as const,
 }
 
-export function useNotices(query: NoticeListQuery) {
+export function useNotices(query: NoticeListQuery, options: { enabled?: boolean } = {}) {
   const societyId = useSocietyStore((s) => s.societyId)
   return useQuery({
     queryKey: noticeKeys.list(societyId, query),
     queryFn: ({ signal }) => noticesApi.list(query, signal),
     placeholderData: keepPreviousData,
-    enabled: !!societyId,
+    enabled: !!societyId && options.enabled !== false,
   })
 }
 

@@ -156,3 +156,36 @@ export function labelOf(labels: Record<string, string>, value: string | null | u
   if (!value) return '—'
   return labels[value] ?? value
 }
+
+/** rbac: RoleType (what a role is for). */
+export const ROLE_TYPE_LABELS: Record<string, string> = {
+  ADMIN: 'Staff (dashboard)',
+  RESIDENT: 'Resident (mobile app)',
+  GUARD: 'Guard (mobile app)',
+  PLATFORM: 'Platform',
+}
+
+/** rbac: roles.category of the templates (custom roles are CUSTOM). */
+export const ROLE_CATEGORY_LABELS: Record<string, string> = {
+  ADMINISTRATION: 'Administration',
+  OPERATIONS: 'Operations',
+  COMMITTEE: 'Committee',
+  FINANCE: 'Finance',
+  SECURITY: 'Security',
+  RESIDENT: 'Residents',
+  PLATFORM: 'Platform',
+  CUSTOM: 'Custom',
+}
+
+/** rbac: permission actions (matrix columns). */
+export const PERMISSION_ACTION_LABELS: Record<string, string> = {
+  VIEW: 'View',
+  CREATE: 'Create',
+  EDIT: 'Edit',
+  DELETE: 'Delete',
+  APPROVE: 'Approve',
+  EXPORT: 'Export',
+  ASSIGN: 'Assign',
+  MANAGE: 'Manage',
+  USE: 'Use',
+}

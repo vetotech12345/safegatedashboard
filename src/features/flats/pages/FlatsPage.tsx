@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { columnHelper, type Columns } from '@/components/tables/columns'
 import { DataTable } from '@/components/tables/DataTable'
 import { FilterSelect, SearchInput, TableToolbar } from '@/components/tables/TableToolbar'
+import { ExportButton } from '@/components/tables/ExportButton'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useTowers } from '@/features/towers/hooks'
@@ -101,7 +102,7 @@ export function FlatsPage() {
         showReset={list.hasActiveFilters}
         onReset={list.resetFilters}
         actions={
-          <Button variant="outline" size="sm" disabled={!flats.data?.content.length} onClick={() =>
+          <ExportButton variant="outline" size="sm" disabled={!flats.data?.content.length} onClick={() =>
             downloadCsv('flats', flats.data?.content ?? [], [
               { header: 'Flat', value: (f) => f.label },
               { header: 'Tower', value: (f) => f.towerName },
@@ -114,7 +115,7 @@ export function FlatsPage() {
             ])
           }>
             <Download /> Export page
-          </Button>
+          </ExportButton>
         }
       >
         <SearchInput value={list.q} onChange={list.setQ} placeholder="Search flat number or label…" />

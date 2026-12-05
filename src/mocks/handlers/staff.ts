@@ -1,6 +1,6 @@
 // DEVELOPMENT ONLY. Mock of domesticstaff/controller/DomesticStaffController.java (admin endpoints).
 
-import { adminContext, audit, inScope, toAttendance, toStaff } from '../context'
+import { adminContext, audit, hasPermission, inScope, requireAdmin, toAttendance, toStaff } from '../context'
 import type { MockDb, StaffRow } from '../db'
 import { bodyOf, fail, matchesQuery, paginate, pageParams, route } from '../http'
 import { newId } from '../prng'
@@ -62,7 +62,7 @@ route('POST', '/domestic-staff', ({ req, db }) => {
   const { user, societyId } = adminContext(db, req, body.societyId)
   const { mobile, pass } = validate(db, societyId, body)
   const row: StaffRow = {
-    id: newId(), societyId, name: body.name!.trim(), mobile, category: body.category!, photoUrl: null, passNumber: pass,
+    id: newId(), societyId, createdBy: user.id, name: body.name!.trim(), mobile, category: body.category!, photoUrl: null, passNumber: pass,
     workingSince: body.workingSince || null, status: 'ACTIVE', flatIds: [...new Set(body.flatIds ?? [])], createdAt: new Date().toISOString(),
   }
   db.staff.push(row)
@@ -121,6 +121,9 @@ function readAsDataUrl(file: Blob): Promise<string> {
 route('POST', '/domestic-staff/:id/photo', async ({ req, db }) => {
   const { user, societyId } = adminContext(db, req)
   const row = inScope(db.staff.find((s) => s.id === req.params.id), societyId, NOT_FOUND)
+  // DomesticStaffService.uploadPhoto: STAFF_EDIT, or the first photo of a person the caller registered.
+  const firstPhotoOfOwnEntry = !row.photoUrl && row.createdBy === user.id && hasPermission(db, user, societyId, 'STAFF_CREATE')
+  if (!firstPhotoOfOwnEntry) requireAdmin(db, user, societyId, 'STAFF_EDIT')
   const file = req.body instanceof FormData ? req.body.get('photo') : null
   if (!(file instanceof Blob)) throw fail.validation([{ field: 'photo', message: 'Choose a photo' }])
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {

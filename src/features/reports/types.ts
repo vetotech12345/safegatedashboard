@@ -94,6 +94,8 @@ export interface AuditQuery {
   societyId?: string
   action?: string
   entityType?: string
+  /** One record's history, e.g. a role (entityType ROLE, entityId = the role's id). */
+  entityId?: string
   from?: LocalDate
   to?: LocalDate
   page?: number

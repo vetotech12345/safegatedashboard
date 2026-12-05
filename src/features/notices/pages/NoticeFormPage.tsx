@@ -12,11 +12,12 @@ import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Input, Label, Select, Textarea } from '@/components/ui/input'
 import { Checkbox, Switch } from '@/components/ui/switch'
 import { useTowers } from '@/features/towers/hooks'
+import { useAccess } from '@/hooks/useAccess'
 import { errorMessage } from '@/services/apiError'
 import { NOTICE_AUDIENCE_LABELS, NOTICE_CATEGORY_LABELS, optionsFrom } from '@/types/labels'
 import { AttachmentPicker } from '../components/AttachmentPicker'
 import { noticesApi } from '../api'
-import { useCreateNotice, useNotice, useUpdateNotice } from '../hooks'
+import { useCreateNotice, useNotice, usePublishNotice, useUpdateNotice } from '../hooks'
 import { noticeSchema, type NoticeForm } from '../schemas'
 
 const FIELDS = ['title', 'body', 'category', 'important', 'audience', 'towerIds', 'postedBy'] as const
@@ -24,6 +25,9 @@ const FIELDS = ['title', 'body', 'category', 'important', 'audience', 'towerIds'
 export function NoticeFormPage() {
   const { id } = useParams()
   const editing = !!id
+  const canPublish = useAccess().can('NOTICE_PUBLISH')
+  const publishNotice = usePublishNotice()
+  const [intent, setIntent] = useState<'draft' | 'publish' | null>(null)
   const navigate = useNavigate()
   const notice = useNotice(id)
   const towers = useTowers()
@@ -46,13 +50,16 @@ export function NoticeFormPage() {
     }
   }, [notice.data, form])
 
+  /** Uploads the picked files; false (after telling the user) when one fails. */
   const uploadAll = async (noticeId: string) => {
-    if (!files.length) return
+    if (!files.length) return true
     setUploading(true)
     try {
       for (const f of files) await noticesApi.attach(noticeId, f, f.name)
+      return true
     } catch (e) {
       toast.error(`Attachment upload failed: ${errorMessage(e)}`)
+      return false
     } finally {
       setUploading(false)
     }
@@ -60,6 +67,7 @@ export function NoticeFormPage() {
 
   const save = (publish: boolean) =>
     form.handleSubmit((v) => {
+      setIntent(publish ? 'publish' : 'draft')
       const body = { ...v, towerIds: v.audience === 'TOWERS' ? v.towerIds : [], postedBy: v.postedBy || null }
       const onError = (e: unknown) => applyServerErrors(e, form.setError, FIELDS)
       if (editing) {
@@ -75,12 +83,23 @@ export function NoticeFormPage() {
           },
         )
       } else {
+        // With attachments the notice is published once they are uploaded: residents get it complete, and staff
+        // without NOTICE_EDIT may attach files only to their own draft.
+        const publishAfterUpload = publish && files.length > 0
         create.mutate(
-          { ...body, publish },
+          { ...body, publish: publish && !publishAfterUpload },
           {
             onSuccess: async (n) => {
-              await uploadAll(n.id)
-              toast.success(publish ? 'Notice published' : 'Draft saved', { description: publish ? 'Residents see it in the mobile app now.' : undefined })
+              const uploaded = await uploadAll(n.id)
+              let published = n.status === 'PUBLISHED'
+              if (publishAfterUpload && uploaded) {
+                try {
+                  published = (await publishNotice.mutateAsync(n.id)).status === 'PUBLISHED'
+                } catch (e) {
+                  toast.error(`Saved as a draft; publishing failed: ${errorMessage(e)}`)
+                }
+              }
+              toast.success(published ? 'Notice published' : 'Draft saved', { description: published ? 'Residents see it in the mobile app now.' : undefined })
               navigate(`/society/notices/${n.id}`)
             },
             onError,
@@ -91,7 +110,7 @@ export function NoticeFormPage() {
 
   if (editing && notice.isLoading) return <PageSkeleton />
   if (editing && notice.error) return <ErrorState error={notice.error} onRetry={() => notice.refetch()} />
-  const busy = create.isPending || update.isPending || uploading
+  const busy = create.isPending || update.isPending || uploading || publishNotice.isPending
   const published = notice.data?.status === 'PUBLISHED'
 
   return (
@@ -174,8 +193,8 @@ export function NoticeFormPage() {
               <Button type="submit" loading={busy}>Save changes</Button>
             ) : (
               <>
-                <Button type="submit" variant="outline" loading={busy && !create.variables?.publish}>Save as draft</Button>
-                <Button onClick={() => save(true)} loading={busy && !!create.variables?.publish}>Publish now</Button>
+                <Button type="submit" variant="outline" loading={busy && intent !== 'publish'}>Save as draft</Button>
+                {canPublish && <Button onClick={() => save(true)} loading={busy && intent === 'publish'}>Publish now</Button>}
               </>
             )}
           </CardFooter>

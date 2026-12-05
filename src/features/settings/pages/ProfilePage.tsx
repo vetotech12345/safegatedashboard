@@ -30,10 +30,10 @@ import { useUiStore, type ThemePreference } from '@/store/uiStore'
 import { NOTIFICATION_TYPE_LABELS, labelOf } from '@/types/labels'
 import { cn } from '@/utils/cn'
 import { formatMobile } from '@/utils/format'
-import { roleLabel } from '@/utils/permissions'
+import { adminMemberships, roleLabel } from '@/utils/permissions'
 
 function ProfileTab() {
-  const { user } = useAccess()
+  const { user, societyId } = useAccess()
   const setUser = useAuthStore((s) => s.setUser)
   const form = useForm<ProfileForm>({ resolver: zodResolver(profileSchema), defaultValues: { name: user?.name ?? '', email: user?.email ?? '' } })
   const [saving, setSaving] = useState(false)
@@ -59,7 +59,7 @@ function ProfileTab() {
             <Avatar name={user.name} src={user.avatarUrl} size="lg" />
             <div>
               <CardTitle>{user.name || 'Administrator'}</CardTitle>
-              <CardDescription>{roleLabel(user)}</CardDescription>
+              <CardDescription>{roleLabel(user, societyId)}</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -74,10 +74,10 @@ function ProfileTab() {
             items={[
               { label: 'Mobile number', value: formatMobile(user.mobile, user.countryCode) },
               { label: 'Sign-in method', value: 'Mobile number + one-time code' },
-              { label: 'Societies', value: user.memberships.filter((m) => m.role === 'SOCIETY_ADMIN').map((m) => m.societyName).join(', ') || (user.roles.includes('SUPER_ADMIN') ? 'All (platform administrator)' : '—'), full: true },
+              { label: 'Societies', value: adminMemberships(user).map((m) => m.societyName).join(', ') || (user.roles.includes('SUPER_ADMIN') ? 'All (platform administrator)' : '—'), full: true },
             ]}
           />
-          <p className="text-xs text-muted-foreground">The mobile number and roles are managed by a platform administrator.</p>
+          <p className="text-xs text-muted-foreground">The mobile number is managed by a platform administrator; roles by the administrators of each society.</p>
         </CardContent>
         <CardFooter className="justify-end">
           <Button type="submit" loading={saving} disabled={!form.formState.isDirty}>Save profile</Button>

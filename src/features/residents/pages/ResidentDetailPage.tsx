@@ -22,7 +22,7 @@ import { useApproveResident, useRejectResident, useResident, useResidents } from
 
 export function ResidentDetailPage() {
   const { id } = useParams()
-  const { isSuperAdmin } = useAccess()
+  const { isSuperAdmin, can } = useAccess()
   const resident = useResident(id)
   const r = resident.data
   // Every flat membership of the same person (search by mobile, then match the user id).
@@ -47,7 +47,7 @@ export function ResidentDetailPage() {
         backLabel="Residents"
         actions={
           <>
-            {r.status === 'PENDING' && (
+            {can('RESIDENT_APPROVE') && r.status === 'PENDING' && (
               <>
                 <Button variant="outline" onClick={() => setDialog('reject')}><X className="text-danger" /> Reject</Button>
                 <Button
@@ -58,14 +58,14 @@ export function ResidentDetailPage() {
                 </Button>
               </>
             )}
-            {(r.status === 'ACTIVE' || r.status === 'PENDING') && (
+            {can('RESIDENT_EDIT') && (r.status === 'ACTIVE' || r.status === 'PENDING') && (
               <Button variant="outline" onClick={() => setDialog('edit')}><Pencil /> Edit</Button>
             )}
-            {r.status === 'ACTIVE' && (
-              <>
-                <Button variant="outline" onClick={() => setDialog('transfer')}><ArrowRightLeft /> Transfer</Button>
-                <Button variant="outline" onClick={() => setDialog('end')}><LogOut /> Move out</Button>
-              </>
+            {r.status === 'ACTIVE' && can('RESIDENT_EDIT') && (
+              <Button variant="outline" onClick={() => setDialog('transfer')}><ArrowRightLeft /> Transfer</Button>
+            )}
+            {r.status === 'ACTIVE' && can('RESIDENT_DELETE') && (
+              <Button variant="outline" onClick={() => setDialog('end')}><LogOut /> Move out</Button>
             )}
             {isSuperAdmin && (
               <Button variant="outline" onClick={() => setDialog('account')}><ShieldOff /> Account status</Button>

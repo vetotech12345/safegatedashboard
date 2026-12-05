@@ -11,6 +11,7 @@ import { columnHelper, type Columns } from '@/components/tables/columns'
 import { DataTable } from '@/components/tables/DataTable'
 import { FilterSelect, SearchInput, TableToolbar } from '@/components/tables/TableToolbar'
 import { Badge } from '@/components/ui/badge'
+import { ExportButton } from '@/components/tables/ExportButton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -423,7 +424,7 @@ export function ParkingSlotsPage() {
                 <TabsTrigger value="layout"><LayoutGrid className="size-4" /> Layout</TabsTrigger>
               </TabsList>
             </Tabs>
-            <Button
+            <ExportButton
               variant="outline"
               size="sm"
               disabled={!rows.length}
@@ -444,7 +445,7 @@ export function ParkingSlotsPage() {
               }
             >
               <Download /> Export
-            </Button>
+            </ExportButton>
           </>
         }
       >

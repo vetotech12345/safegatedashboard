@@ -30,7 +30,7 @@ import type {
   VehicleCategory,
   VehicleType,
 } from '@/features/parking/types'
-import { adminContext, audit, flatRef, flatResidentIds, inScope, notify } from '../context'
+import { adminContext, audit, flatRef, flatResidentIds, hasPermission, inScope, notify } from '../context'
 import type { MockDb, UserRow } from '../db'
 import { applySort, bodyOf, fail, matchesQuery, paginate, pageParams, route, type MockRequest } from '../http'
 import {
@@ -539,10 +539,12 @@ route('POST', '/vehicles', ({ req, db }) => {
     throw fail.field('VEHICLE_LIMIT_REACHED', 'flatId', `A flat can register at most ${settings.maxVehiclesPerFlat} vehicles.`, 422)
   }
   const at = now()
+  // VehicleService.create: registrations by staff who may not approve vehicles wait for an approver.
+  const approver = hasPermission(db, user, societyId, 'VEHICLE_APPROVE')
   const row: VehicleRow = {
     id: newId(), societyId, registrationNumber: number, vehicleType: b.vehicleType!, make: trimToNull(b.make), model: trimToNull(b.model), color: trimToNull(b.color), category,
-    flatId: b.flatId ?? null, ownerName: trimToNull(b.ownerName), active: true, numberFormat: b.numberFormat ?? null, registrationStatus: 'APPROVED', submittedAt: at, reviewedAt: at,
-    reviewedBy: actor(user), remarks: null, createdAt: at, updatedAt: at,
+    flatId: b.flatId ?? null, ownerName: trimToNull(b.ownerName), active: true, numberFormat: b.numberFormat ?? null, registrationStatus: approver ? 'APPROVED' : 'PENDING',
+    submittedAt: at, reviewedAt: approver ? at : null, reviewedBy: approver ? actor(user) : null, remarks: null, createdAt: at, updatedAt: at,
   }
   db.parking.vehicles.push(row)
   audit(db, societyId, user, 'VEHICLE_REGISTERED', 'VEHICLE', row.id, `Vehicle ${number} registered (${category})`)
@@ -579,9 +581,14 @@ route('PATCH', '/vehicles/:id', ({ req, db }) => {
     .maxLength(b.ownerName ?? '', 80, 'ownerName')
     .done()
   if (b.vehicleType && b.vehicleType !== v.vehicleType && !allowedTypes(settings).includes(b.vehicleType)) throw fail.field('VEHICLE_TYPE_NOT_ALLOWED', 'vehicleType', 'This vehicle type is not allowed in the society.')
+  // VehicleService.update: without VEHICLE_APPROVE a new number or type, or a reactivation, needs approval again.
+  const approver = hasPermission(db, user, societyId, 'VEHICLE_APPROVE')
+  let identityChanged = !!b.vehicleType && b.vehicleType !== v.vehicleType
   if (b.registrationNumber !== undefined && normalizeNumber(b.registrationNumber) !== v.registrationNumber) {
     v.registrationNumber = checkNumber(db, societyId, b.registrationNumber, b.numberFormat ?? v.numberFormat ?? settings.vehicleNumberFormat, v.id)
+    identityChanged = true
   }
+  const reactivated = b.active === true && !v.active
   if (b.active === false && v.active) {
     if (db.parking.sessions.some((s) => s.vehicleId === v.id && s.status === 'ACTIVE')) {
       throw fail.conflict('VEHICLE_INSIDE', 'The vehicle is inside the premises. Deactivate it after it has left.')
@@ -596,6 +603,10 @@ route('PATCH', '/vehicles/:id', ({ req, db }) => {
   if (b.ownerName !== undefined) v.ownerName = trimToNull(b.ownerName)
   if (b.numberFormat !== undefined) v.numberFormat = b.numberFormat ?? null
   if (b.active !== undefined) v.active = b.active
+  if (!approver && (reactivated || (identityChanged && v.registrationStatus === 'APPROVED'))) {
+    if (identityChanged && v.registrationStatus === 'APPROVED') cascadeVehicle(db, v.id, ['ACTIVE'], 'SUSPENDED', 'Waiting for approval of the changed vehicle')
+    Object.assign(v, { registrationStatus: 'PENDING', submittedAt: now(), reviewedAt: null, reviewedBy: null, remarks: null })
+  }
   v.updatedAt = now()
   audit(db, societyId, user, b.active === false ? 'VEHICLE_DEACTIVATED' : 'VEHICLE_UPDATED', 'VEHICLE', v.id, `Vehicle ${v.registrationNumber} updated`)
   return toVehicle(db, v)
