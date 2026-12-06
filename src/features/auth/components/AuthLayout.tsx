@@ -41,8 +41,8 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <ul className="mt-8 space-y-4">
             {points.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-center gap-3 text-sm text-sidebar-foreground">
-                <span className="flex size-9 items-center justify-center rounded-lg bg-white/10">
-                  <Icon className="size-4 text-red-300" />
+                <span className="flex size-9 items-center justify-center rounded-full bg-primary text-white shadow-md shadow-primary/30">
+                  <Icon className="size-4" />
                 </span>
                 {text}
               </li>
@@ -51,7 +51,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </div>
         <p className="relative text-xs text-sidebar-muted">© {YEAR} MyGateApp</p>
       </aside>
-      <main className="flex flex-col items-center justify-center px-4 py-10 sm:px-8">
+      <main className="flex flex-col bg-background items-center justify-center px-4 py-10 sm:px-8">
         <div className="mb-8 lg:hidden">
           <Logo />
         </div>

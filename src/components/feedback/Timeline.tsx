@@ -7,6 +7,7 @@ const dotTones = {
   neutral: 'bg-muted-foreground',
   primary: 'bg-primary',
   accent: 'bg-accent',
+  info: 'bg-sky-500',
   success: 'bg-success',
   warning: 'bg-warning',
   danger: 'bg-danger',

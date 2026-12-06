@@ -83,7 +83,7 @@ export function RequestStatusBadge({ status }: { status: string | null | undefin
   return <StatusBadge status={status} labels={REQUEST_STATUS_LABELS} />
 }
 
-const SESSION_TONES: Record<string, BadgeTone> = { ACTIVE: 'primary', OVERSTAY: 'danger', COMPLETED: 'neutral', CANCELLED: 'neutral' }
+const SESSION_TONES: Record<string, BadgeTone> = { ACTIVE: 'primary', OVERSTAY: 'danger', COMPLETED: 'info', CANCELLED: 'neutral' }
 
 /** Session movement state: Inside / Overstay / Exited / Cancelled. */
 export function SessionStatusBadge({ status }: { status: string | null | undefined }) {

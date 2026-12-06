@@ -21,14 +21,24 @@ function NavLinkItem({ item, collapsed, onNavigate }: { item: NavItem; collapsed
           onClick={onNavigate}
           aria-current={active ? 'page' : undefined}
           className={cn(
-            'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+            'group relative flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-[13.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
             active
               ? 'bg-primary text-white shadow-sm shadow-black/30'
               : 'text-sidebar-muted hover:bg-sidebar-active/60 hover:text-sidebar-foreground',
             collapsed && 'justify-center px-0',
           )}
         >
-          <Icon className={cn('size-[18px] shrink-0', active ? 'text-white' : 'text-sidebar-muted group-hover:text-sidebar-foreground')} />
+          <span
+            aria-hidden
+            className={cn(
+              'flex size-7 shrink-0 items-center justify-center rounded-lg ring-1 transition-colors',
+              active
+                ? 'bg-white/20 text-white ring-white/25'
+                : 'bg-white/[0.04] text-sidebar-muted ring-white/[0.06] group-hover:bg-primary/20 group-hover:text-red-300 group-hover:ring-primary/30',
+            )}
+          >
+            <Icon className="size-4" strokeWidth={1.9} />
+          </span>
           {!collapsed && <span className="truncate">{item.label}</span>}
           {collapsed && <span className="sr-only">{item.label}</span>}
         </Link>

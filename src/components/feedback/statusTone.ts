@@ -20,12 +20,12 @@ const TONES: Record<string, BadgeTone> = {
   CHECKED_IN: 'primary',
   CHECKED_OUT: 'neutral',
   ENTERED: 'primary',
-  COMPLETED: 'neutral',
+  COMPLETED: 'info',
   OUTSIDE: 'neutral',
   // complaints
   OPEN: 'danger',
   IN_PROGRESS: 'warning',
-  RESOLVED: 'success',
+  RESOLVED: 'info',
   CLOSED: 'neutral',
   // residents
   ENDED: 'neutral',
