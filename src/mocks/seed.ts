@@ -7,6 +7,16 @@ import type { TimelineEvent } from '@/types/api'
 import { toLocalDateString } from '@/utils/format'
 import { MOCK_DB_VERSION, type FlatRow, type GateRow, type GuardRow, type MockDb, type ResidencyRow, type UserRow } from './db'
 import { emptyParkingState, seedParking } from './parkingSeed'
+import { emptySosState } from './sosDb'
+import { seedSos } from './sosSeed'
+import { emptyCommunityState } from './communityDb'
+import { seedCommunity } from './communitySeed'
+import { emptyPassesState } from './passesDb'
+import { seedPasses } from './passesSeed'
+import { emptyAmenitiesState } from './amenitiesDb'
+import { seedAmenities } from './amenitiesSeed'
+import { emptyBillingState } from './billingDb'
+import { seedBilling } from './billingSeed'
 import { createRandom, type Random } from './prng'
 import { ROLE_SEEDS } from './rbacData'
 
@@ -110,6 +120,11 @@ export function createSeed(now: Date = new Date()): MockDb {
     nextSimulationAt: nowMs + 40_000,
     complaintCounter: 1000,
     parking: emptyParkingState(nowMs),
+    sos: emptySosState(),
+    community: emptyCommunityState(),
+    passes: emptyPassesState(),
+    amenities: emptyAmenitiesState(),
+    billing: emptyBillingState(),
   }
 
   // ------------------------------------------------------------ helpers
@@ -989,6 +1004,11 @@ export function createSeed(now: Date = new Date()): MockDb {
 
   // ------------------------------------------------------------ vehicles & parking (V9)
   seedParking(db, now)
+  seedSos(db, now)
+  seedCommunity(db, now)
+  seedPasses(db, now)
+  seedAmenities(db, now)
+  seedBilling(db, now)
 
   db.audit.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
   return db

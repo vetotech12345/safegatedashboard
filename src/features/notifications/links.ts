@@ -36,6 +36,16 @@ export function notificationLink(n: Pick<AppNotification, 'referenceType' | 'ref
       return '/society/parking/allocations'
     case 'PARKING_PERMIT':
       return '/society/parking/permits'
+    // Proposed SOS contract: the monitor lists every open alert.
+    case 'EMERGENCY_ALERT':
+      return '/society/sos'
+    case 'POLL':
+    case 'EVENT':
+      return '/society/community'
+    case 'AMENITY_BOOKING':
+      return '/society/amenities/bookings'
+    case 'MAINTENANCE_BILL':
+      return '/society/billing'
     default:
       return null
   }

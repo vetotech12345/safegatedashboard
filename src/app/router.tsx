@@ -36,6 +36,11 @@ const users = () => import('@/features/users/pages')
 const roles = () => import('@/features/roles/pages')
 const settings = () => import('@/features/settings/pages')
 const notifications = () => import('@/features/notifications/pages')
+const sos = () => import('@/features/sos/pages')
+const community = () => import('@/features/community/pages')
+const passes = () => import('@/features/passes/pages')
+const amenities = () => import('@/features/amenities/pages')
+const billing = () => import('@/features/billing/pages')
 // Vehicles & parking: one chunk per page group.
 const parkingOverview = () => import('@/features/parking/pages/ParkingOverviewPage')
 const parkingVehicles = () => import('@/features/parking/pages/VehiclesPages')
@@ -185,6 +190,47 @@ export const routes: RouteObject[] = [
                 children: [
                   { index: true, element: <Navigate to="/society/dashboard" replace /> },
                   { path: 'dashboard', ...page(dashboard, 'SocietyDashboardPage', 'Dashboard') },
+                  {
+                    // SOS monitor (proposed contract, mock-first).
+                    path: 'sos',
+                    element: <RequirePermission permission="EMERGENCY_ALERT_VIEW" />,
+                    children: [{ index: true, ...page(sos, 'SosMonitorPage', 'SOS alerts') }],
+                  },
+                  {
+                    // Polls & events moderation (proposed contract, mock-first).
+                    path: 'community',
+                    element: <RequirePermission permission="COMMUNITY_VIEW" />,
+                    children: [{ index: true, ...page(community, 'CommunityPage', 'Polls & events') }],
+                  },
+                  {
+                    // Gate pass & kid exit pass log (proposed contract, mock-first, read-only).
+                    path: 'passes',
+                    element: <RequirePermission permission="GATE_PASS_LOG_VIEW" />,
+                    children: [{ index: true, ...page(passes, 'PassesPage', 'Gate & kid passes') }],
+                  },
+                  {
+                    // Amenity booking (contract proposed by the dashboard: docs/contracts/amenities.md).
+                    path: 'amenities',
+                    element: <RequirePermission permission="AMENITY_VIEW" />,
+                    handle: { crumb: 'Amenities' } satisfies RouteHandle,
+                    children: [
+                      { index: true, ...page(amenities, 'AmenitiesPage') },
+                      { path: 'bookings', ...page(amenities, 'BookingsPage', 'Bookings') },
+                      { path: ':id', ...page(amenities, 'AmenityDetailPage', 'Details') },
+                    ],
+                  },
+                  {
+                    // Maintenance billing (contract proposed by the dashboard: docs/contracts/billing.md).
+                    path: 'billing',
+                    element: <RequirePermission permission="BILL_VIEW" />,
+                    handle: { crumb: 'Maintenance billing' } satisfies RouteHandle,
+                    children: [
+                      { index: true, ...page(billing, 'BillsPage') },
+                      { path: 'generate', ...page(billing, 'GenerateBillsPage', 'Generate bills') },
+                      { path: 'settings', ...page(billing, 'RateConfigPage', 'Rates') },
+                      { path: 'defaulters', ...page(billing, 'DefaultersPage', 'Defaulters') },
+                    ],
+                  },
                   { path: 'towers', ...page(towers, 'TowersPage', 'Towers & Flats') },
                   {
                     path: 'flats',

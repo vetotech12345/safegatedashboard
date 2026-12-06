@@ -98,8 +98,10 @@ export function ParkingRequestDetailPage() {
   const slots = useAllSlots({}, { enabled: !!pendingDecision && needsSlot, fresh: true })
   const windowFrom = r?.visitor?.expectedArrival ?? r?.validFrom ?? undefined
   const windowUntil = r?.visitor?.expectedDeparture ?? r?.validUntil ?? undefined
+  // "Is the window still ahead?" is judged at the time the request was loaded, so render stays pure.
+  const loadedAt = request.dataUpdatedAt
   const availability = useAvailability(
-    { usage: usages?.[0], vehicleType: r?.vehicleType ?? undefined, from: windowFrom && Date.parse(windowFrom) > Date.now() ? windowFrom : undefined, until: windowUntil && Date.parse(windowUntil) > Date.now() ? windowUntil : undefined },
+    { usage: usages?.[0], vehicleType: r?.vehicleType ?? undefined, from: windowFrom && Date.parse(windowFrom) > loadedAt ? windowFrom : undefined, until: windowUntil && Date.parse(windowUntil) > loadedAt ? windowUntil : undefined },
     !!pendingDecision && needsSlot,
   )
   const [slotMode, setSlotMode] = useState<'auto' | 'choose'>('auto')

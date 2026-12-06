@@ -176,6 +176,13 @@ const ENDPOINT_PERMISSIONS: [RegExp, Needs, Needs][] = [
   [/^\/parking\/rates/, 'PARKING_VIEW', 'PARKING_RATE_MANAGE'],
   [/^\/parking\/(payments|receipts)/, 'PARKING_LOG_VIEW', 'PARKING_PAYMENT_MANAGE'],
   [/^\/parking\/reports/, 'PARKING_REPORT_VIEW', 'PARKING_REPORT_VIEW'],
+  [/^\/amenity-bookings/, 'AMENITY_VIEW', 'AMENITY_APPROVE'],
+  [/^\/amenities/, 'AMENITY_VIEW', 'AMENITY_MANAGE'],
+  [/^\/billing\//, 'BILL_VIEW', 'BILL_CREATE'],
+  // Proposed codes (src/utils/permissions.ts PROPOSED_SOCIETY_PERMISSIONS).
+  [/^\/emergency-alerts/, 'EMERGENCY_ALERT_VIEW', 'EMERGENCY_ALERT_MANAGE'],
+  [/^\/(polls|events)/, 'COMMUNITY_VIEW', 'COMMUNITY_MODERATE'],
+  [/^\/(gate-passes|kid-exit-passes)/, 'GATE_PASS_LOG_VIEW', 'GATE_PASS_LOG_VIEW'],
 ]
 
 /**
@@ -201,6 +208,8 @@ const OPERATION_PERMISSIONS: [method: string, path: RegExp, needs: Needs][] = [
   ['POST', /^\/vehicles\/[^/]+\/(approve|reject|suspend)$/, 'VEHICLE_APPROVE'],
   ['POST', /^\/parking\/payments\/(manual|[^/]+\/(confirm|fail))$/, 'PARKING_PAYMENT_RECORD'],
   ['POST', /^\/parking\/payments\/([^/]+\/refund|waivers)$/, 'PARKING_PAYMENT_MANAGE'],
+  ['POST', /^\/billing\/bills\/[^/]+\/payments$/, 'BILL_PAYMENT_RECORD'],
+  ['POST', /^\/billing\/runs\/preview$/, 'BILL_VIEW'],
 ]
 
 export function endpointPermission(req: MockRequest): Needs | undefined {

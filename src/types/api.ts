@@ -65,6 +65,12 @@ export interface TimelineEvent {
   description: string | null
 }
 
+/** Decimal string with two places + ISO 4217 code, e.g. { amount: "70.80", currency: "INR" }. Never parsed for arithmetic in the UI. */
+export interface Money {
+  amount: string
+  currency: string
+}
+
 /** common/dto/StatusRequest.java */
 export interface StatusRequest {
   status: ActiveStatus

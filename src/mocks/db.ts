@@ -7,6 +7,11 @@ import type { AuditLog } from '@/features/reports/types'
 import type { ActiveStatus, TimelineEvent } from '@/types/api'
 import type { NotificationReferenceType } from '@/features/notifications/api'
 import type { ParkingState } from './parkingDb'
+import type { SosState } from './sosDb'
+import type { CommunityState } from './communityDb'
+import type { PassesState } from './passesDb'
+import type { AmenitiesState } from './amenitiesDb'
+import type { BillingState } from './billingDb'
 
 export interface UserRow {
   id: string
@@ -341,6 +346,16 @@ export interface MockDb {
   complaintCounter: number
   /** Vehicles & parking (V9). */
   parking: ParkingState
+  /** SOS / emergency alerts (proposed contract). */
+  sos: SosState
+  /** Polls and society events (proposed contract). */
+  community: CommunityState
+  /** Gate passes and kid exit passes (proposed contract). */
+  passes: PassesState
+  /** Amenity booking (contract proposed in docs/contracts/amenities.md). */
+  amenities: AmenitiesState
+  /** Maintenance billing (contract proposed in docs/contracts/billing.md). Amounts in integer paise. */
+  billing: BillingState
 }
 
-export const MOCK_DB_VERSION = 7
+export const MOCK_DB_VERSION = 11

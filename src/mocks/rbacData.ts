@@ -140,6 +140,19 @@ export const PERMISSION_MODULES: CatalogModule[] = [
   mod('REPORTS', 'Reports & Analytics', 'AUDIT_LOGS', 'Audit log', [
     ['AUDIT_VIEW', 'VIEW', S, 'View the society audit log'],
   ]),
+  // PROPOSED by the dashboard, NOT in the backend migrations: staff codes for the mock-first SOS, polls & events and
+  // gate pass pages (src/utils/permissions.ts PROPOSED_SOCIETY_PERMISSIONS). Rename when the backend adds them.
+  mod('PROPOSED', 'Proposed (not in backend yet)', 'EMERGENCY_ALERTS', 'Emergency alerts (SOS)', [
+    ['EMERGENCY_ALERT_VIEW', 'VIEW', S, "View the society's emergency alerts"],
+    ['EMERGENCY_ALERT_MANAGE', 'MANAGE', S, 'Acknowledge and resolve emergency alerts from the office'],
+  ]),
+  mod('PROPOSED', 'Proposed (not in backend yet)', 'COMMUNITY', 'Polls & events', [
+    ['COMMUNITY_VIEW', 'VIEW', S, "View the society's polls and events"],
+    ['COMMUNITY_MODERATE', 'MANAGE', S, 'Close polls and cancel events'],
+  ]),
+  mod('PROPOSED', 'Proposed (not in backend yet)', 'GATE_PASSES', 'Gate & kid exit passes', [
+    ['GATE_PASS_LOG_VIEW', 'VIEW', S, 'View the gate pass and kid exit pass log'],
+  ]),
   mod('MOBILE_APP', 'Mobile app', 'RESIDENT_APP', 'Resident app', [
     ['FLAT_VIEW_OWN', 'USE', R, 'View own flat details'],
     ['RESIDENT_REQUEST', 'USE', R, 'Request a co-resident or tenant for an owned flat'],

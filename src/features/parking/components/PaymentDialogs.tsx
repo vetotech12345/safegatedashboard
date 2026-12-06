@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Input, Label, Select } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Checkbox } from '@/components/ui/switch'
+import { useResetOnOpen } from '@/hooks/useResetOnOpen'
 import { cn } from '@/utils/cn'
 import { formatDateTime } from '@/utils/format'
 import { useConfirmPayment, useParkingSettings, useQuote, useRecordManualPayment } from '../hooks'
@@ -80,14 +81,13 @@ export function ManualPaymentDialog({ target, onOpenChange, onRecorded }: { targ
   const mutation = useRecordManualPayment()
   const quote = useQuote()
   const methods = useMethodOptions()
-  const [alert, setAlert] = useState<string | null>(null)
-  const form = useForm<ManualPaymentForm>({ resolver: zodResolver(manualPaymentSchema), defaultValues: { method: 'CASH', reference: '', payerName: '', notes: '', confirm: true } })
   const sessionId = target?.sessionId
+  const [alert, setAlert] = useResetOnOpen<string | null>(!!target, null, [target, sessionId])
+  const form = useForm<ManualPaymentForm>({ resolver: zodResolver(manualPaymentSchema), defaultValues: { method: 'CASH', reference: '', payerName: '', notes: '', confirm: true } })
   const quoteMutate = quote.mutate
   const quoteReset = quote.reset
   useEffect(() => {
     if (!target) return
-    setAlert(null)
     form.reset({ method: 'CASH', reference: '', payerName: '', notes: '', confirm: true })
     quoteReset()
     if (sessionId) quoteMutate({ sessionId })

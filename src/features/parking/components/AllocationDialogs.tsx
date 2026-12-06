@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Input, Label, Select, Textarea } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/switch'
 import { FlatPicker } from '@/features/flats/components/FlatPicker'
+import { useResetOnOpen } from '@/hooks/useResetOnOpen'
 import { optionsFrom } from '@/types/labels'
 import { formatDateTime } from '@/utils/format'
 import { useAllSlots, useCreateAllocation, useIssuePermit, useParkingSettings, useTransferAllocation, useUpdateAllocation } from '../hooks'
@@ -46,16 +47,15 @@ export function NewAllocationDialog({
 }) {
   const mutation = useCreateAllocation()
   const slots = useAllSlots({}, { enabled: open, fresh: true })
-  const [vehicle, setVehicle] = useState<Vehicle | null>(null)
-  const [alert, setAlert] = useState<string | null>(null)
+  const resetKeys = [defaultSlot, defaultVehicle, defaultType]
+  const [vehicle, setVehicle] = useResetOnOpen<Vehicle | null>(open, defaultVehicle ?? null, resetKeys)
+  const [alert, setAlert] = useResetOnOpen<string | null>(open, null, resetKeys)
   const form = useForm<AllocationForm>({
     resolver: zodResolver(allocationSchema),
     defaultValues: { allocationType: 'PERMANENT', slotId: '', flatId: '', vehicleId: '', validFrom: '', validUntil: '', notes: '', issuePermit: true },
   })
   useEffect(() => {
     if (!open) return
-    setAlert(null)
-    setVehicle(defaultVehicle ?? null)
     const type = defaultType ?? (defaultSlot ? defaultAllocationType(defaultSlot.usage) : defaultVehicle && defaultVehicle.category !== 'RESIDENT' ? 'SOCIETY' : 'PERMANENT')
     form.reset({ allocationType: type, slotId: defaultSlot?.id ?? '', flatId: defaultVehicle?.flat?.id ?? '', vehicleId: defaultVehicle?.id ?? '', validFrom: '', validUntil: '', notes: '', issuePermit: true })
   }, [open, defaultSlot, defaultVehicle, defaultType, form])
@@ -301,16 +301,14 @@ const PERMIT_TYPES = (['RESIDENT', 'TEMPORARY', 'VISITOR', 'SOCIETY', 'STAFF', '
 export function IssuePermitDialog({ open, onOpenChange, defaultVehicle, defaultType }: { open: boolean; onOpenChange: (open: boolean) => void; defaultVehicle?: Vehicle; defaultType?: PermitType }) {
   const mutation = useIssuePermit()
   const settings = useParkingSettings()
-  const [vehicle, setVehicle] = useState<Vehicle | null>(null)
-  const [alert, setAlert] = useState<string | null>(null)
+  const [vehicle, setVehicle] = useResetOnOpen<Vehicle | null>(open, defaultVehicle ?? null, [defaultVehicle, defaultType])
+  const [alert, setAlert] = useResetOnOpen<string | null>(open, null, [defaultVehicle, defaultType])
   const form = useForm<PermitForm>({
     resolver: zodResolver(permitSchema),
     defaultValues: { type: 'TEMPORARY', source: 'NUMBER', vehicleId: '', vehicleNumber: '', vehicleType: '', flatId: '', holderName: '', validFrom: '', validUntil: '', conditions: '' },
   })
   useEffect(() => {
     if (!open) return
-    setAlert(null)
-    setVehicle(defaultVehicle ?? null)
     const type = (defaultType && defaultType !== 'PAID_MONTHLY' ? defaultType : defaultVehicle && defaultVehicle.category !== 'RESIDENT' && defaultVehicle.category !== 'VISITOR' && defaultVehicle.category !== 'PAID' ? defaultVehicle.category : 'TEMPORARY') as PermitForm['type']
     form.reset({ type, source: defaultVehicle ? 'REGISTERED' : 'NUMBER', vehicleId: defaultVehicle?.id ?? '', vehicleNumber: '', vehicleType: '', flatId: defaultVehicle?.flat?.id ?? '', holderName: '', validFrom: '', validUntil: '', conditions: '' })
   }, [open, defaultVehicle, defaultType, form])

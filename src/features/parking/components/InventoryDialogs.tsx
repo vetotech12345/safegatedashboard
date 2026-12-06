@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Input, Label, Select, Textarea } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/switch'
 import { useAccess } from '@/hooks/useAccess'
+import { useResetOnOpen } from '@/hooks/useResetOnOpen'
 import { errorMessage } from '@/services/apiError'
 import { optionsFrom } from '@/types/labels'
 import { useBulkCreateSlots, useCreateArea, useCreateSlot, useUpdateArea, useUpdateSlot } from '../hooks'
@@ -27,11 +28,10 @@ const usageOptions = optionsFrom(PARKING_USAGE_LABELS)
 export function AreaFormDialog({ area, open, onOpenChange }: { area?: ParkingArea | null; open: boolean; onOpenChange: (open: boolean) => void }) {
   const create = useCreateArea()
   const update = useUpdateArea()
-  const [alert, setAlert] = useState<string | null>(null)
+  const [alert, setAlert] = useResetOnOpen<string | null>(open, null, [area])
   const form = useForm<AreaForm>({ resolver: zodResolver(areaSchema), defaultValues: { code: '', name: '', level: '', description: '', usage: 'RESIDENT', vehicleTypes: ['CAR'] } })
   useEffect(() => {
     if (!open) return
-    setAlert(null)
     form.reset(
       area
         ? { code: area.code, name: area.name, level: area.level ?? '', description: area.notes ?? '', usage: area.usage, vehicleTypes: area.vehicleTypes }
@@ -132,12 +132,11 @@ export function SlotFormDialog({
 }) {
   const create = useCreateSlot()
   const update = useUpdateSlot()
-  const [alert, setAlert] = useState<string | null>(null)
+  const [alert, setAlert] = useResetOnOpen<string | null>(open, null, [slot])
   const form = useForm<SlotForm>({ resolver: zodResolver(slotSchema), defaultValues: { areaId: '', number: '', vehicleType: 'CAR', usage: '', notes: '' } })
   const activeAreas = areas.filter((a) => a.status === 'ACTIVE' || a.id === slot?.area.id)
-  useEffect(() => {
-    if (!open) return
-    setAlert(null)
+  // Reads the latest area list without re-running when it changes (it is a new array after every refetch).
+  const resetForm = useEffectEvent(() => {
     const areaId = slot?.area.id ?? defaultAreaId ?? activeAreas[0]?.id ?? ''
     const area = areas.find((a) => a.id === areaId)
     form.reset(
@@ -145,7 +144,9 @@ export function SlotFormDialog({
         ? { areaId, number: slot.number, vehicleType: slot.vehicleType, usage: slot.usage, notes: slot.notes ?? '' }
         : { areaId, number: '', vehicleType: area?.vehicleTypes[0] ?? 'CAR', usage: '', notes: '' },
     )
-    // Reset only when the dialog opens (the area list is a new array after every refetch).
+  })
+  useEffect(() => {
+    if (open) resetForm()
   }, [open, slot])
   const areaId = useWatch({ control: form.control, name: 'areaId' })
   const area = areas.find((a) => a.id === areaId)
@@ -201,15 +202,16 @@ export function SlotFormDialog({
 
 export function BulkSlotsDialog({ areas, defaultAreaId, open, onOpenChange }: { areas: ParkingArea[]; defaultAreaId?: string; open: boolean; onOpenChange: (open: boolean) => void }) {
   const mutation = useBulkCreateSlots()
-  const [alert, setAlert] = useState<string | null>(null)
+  const [alert, setAlert] = useResetOnOpen<string | null>(open, null)
   const form = useForm<BulkSlotsForm>({ resolver: zodResolver(bulkSlotsSchema), defaultValues: { areaId: '', prefix: '', from: 1, to: 20, padding: 3, vehicleType: 'CAR', usage: '' } })
   const activeAreas = areas.filter((a) => a.status === 'ACTIVE')
-  useEffect(() => {
-    if (!open) return
-    setAlert(null)
+  // Reset only when the dialog opens; reads the latest area list (a new array after every refetch).
+  const resetForm = useEffectEvent(() => {
     const area = areas.find((a) => a.id === defaultAreaId) ?? activeAreas[0]
     form.reset({ areaId: area?.id ?? '', prefix: area ? `${area.code}-` : '', from: 1, to: 20, padding: 3, vehicleType: area?.vehicleTypes[0] ?? 'CAR', usage: '' })
-    // Reset only when the dialog opens (the area list is a new array after every refetch).
+  })
+  useEffect(() => {
+    if (open) resetForm()
   }, [open])
   const v = useWatch({ control: form.control })
   const area = areas.find((a) => a.id === v.areaId)
