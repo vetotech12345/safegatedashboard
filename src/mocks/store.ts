@@ -25,16 +25,29 @@ export function getDb(): MockDb {
   return db
 }
 
+function save() {
+  saveTimer = null
+  if (!persist || !db) return
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(db))
+  } catch {
+    // Quota exceeded or storage blocked: keep working in memory.
+  }
+}
+
 export function scheduleSave() {
   if (!persist || !db) return
   if (saveTimer) clearTimeout(saveTimer)
-  saveTimer = setTimeout(() => {
-    try {
-      sessionStorage.setItem(KEY, JSON.stringify(db))
-    } catch {
-      // Quota exceeded or storage blocked: keep working in memory.
-    }
-  }, 150)
+  saveTimer = setTimeout(save, 150)
+}
+
+// A reload or navigation within the debounce window would otherwise lose the last change.
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    if (!saveTimer) return
+    clearTimeout(saveTimer)
+    save()
+  })
 }
 
 /** Fresh sample data. Signed-in sessions are kept so the reset does not log you out. */
