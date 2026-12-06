@@ -6,7 +6,7 @@ import { cn } from '@/utils/cn'
 import { formatNumber } from '@/utils/format'
 
 const tones = {
-  primary: 'bg-primary-soft text-primary',
+  primary: 'bg-primary text-primary-foreground',
   accent: 'bg-accent-soft text-accent',
   success: 'bg-success-soft text-success',
   warning: 'bg-warning-soft text-warning',
@@ -33,22 +33,24 @@ export function StatCard({
 }) {
   const body = (
     <>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', tones[tone])}>
+      <div className="flex items-center gap-3">
+        <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-full', tones[tone])}>
           <Icon className="size-[18px]" aria-hidden />
         </span>
+        <div className="min-w-0">
+          <p className="truncate text-xs font-medium text-muted-foreground">{label}</p>
+          {loading ? (
+            <Skeleton className="mt-1 h-7 w-16" />
+          ) : (
+            <p className="tabular text-2xl font-semibold leading-tight tracking-tight text-heading">{formatNumber(value)}</p>
+          )}
+        </div>
       </div>
-      {loading ? (
-        <Skeleton className="mt-2 h-8 w-16" />
-      ) : (
-        <p className="tabular mt-1 text-[28px] font-semibold leading-tight tracking-tight text-heading">{formatNumber(value)}</p>
-      )}
-      {hint && <p className="mt-1 truncate text-xs text-muted-foreground">{hint}</p>}
+      {hint && <p className="mt-2 truncate text-xs text-muted-foreground">{hint}</p>}
     </>
   )
   const cls =
-    'block rounded-xl border border-border bg-surface p-4 shadow-xs transition-colors sm:p-5'
+    'block rounded-xl border border-border bg-surface p-4 shadow-xs transition-colors'
   if (to) {
     return (
       <Link to={to} className={cn(cls, 'hover:border-primary/40 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring')}>

@@ -20,7 +20,7 @@ const sizes = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl'
 export function DialogContent({ title, description, size = 'md', hideClose, className, children, ...props }: DialogContentProps) {
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
+      <D.Overlay className="fixed inset-0 z-50 bg-zinc-950/50 backdrop-blur-[2px] data-[state=open]:animate-fade-in" />
       <D.Content
         className={cn(
           'fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border border-border bg-surface shadow-2xl data-[state=open]:animate-zoom-in',
@@ -70,7 +70,7 @@ interface SheetContentProps extends Omit<ComponentProps<typeof D.Content>, 'titl
 export function SheetContent({ title, description, side = 'right', className, children, ...props }: SheetContentProps) {
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-50 bg-slate-950/50 data-[state=open]:animate-fade-in" />
+      <D.Overlay className="fixed inset-0 z-50 bg-zinc-950/50 data-[state=open]:animate-fade-in" />
       <D.Content
         className={cn(
           'fixed inset-y-0 z-50 flex w-[min(22rem,88vw)] flex-col bg-surface shadow-2xl',

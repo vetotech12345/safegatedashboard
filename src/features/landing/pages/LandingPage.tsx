@@ -39,9 +39,9 @@ function Icon({ d }: { d: string }) {
 function Logo() {
   return (
     <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="#2563EB" />
+      <rect width="32" height="32" rx="8" fill="#B91C1C" />
       <path d="M9 24V13.5L16 8l7 5.5V24" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M13 24v-6h6v6" stroke="#06B6D4" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M13 24v-6h6v6" stroke="#FCA5A5" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }

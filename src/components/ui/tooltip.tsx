@@ -17,7 +17,7 @@ export function Tooltip({ content, children, side = 'top', disabled }: {
         <T.Content
           side={side}
           sideOffset={6}
-          className="z-50 rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white shadow-lg data-[state=delayed-open]:animate-fade-in dark:bg-slate-700"
+          className="z-50 rounded-md bg-zinc-900 px-2 py-1 text-xs font-medium text-white shadow-lg data-[state=delayed-open]:animate-fade-in dark:bg-zinc-700"
         >
           {content}
         </T.Content>

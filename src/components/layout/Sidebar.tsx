@@ -21,15 +21,14 @@ function NavLinkItem({ item, collapsed, onNavigate }: { item: NavItem; collapsed
           onClick={onNavigate}
           aria-current={active ? 'page' : undefined}
           className={cn(
-            'group relative flex items-center gap-3 rounded-lg px-3 py-1.5 text-[13.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+            'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
             active
-              ? 'bg-sidebar-active text-white'
+              ? 'bg-primary text-white shadow-sm shadow-black/30'
               : 'text-sidebar-muted hover:bg-sidebar-active/60 hover:text-sidebar-foreground',
             collapsed && 'justify-center px-0',
           )}
         >
-          {active && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-cyan-400" aria-hidden />}
-          <Icon className={cn('size-[18px] shrink-0', active ? 'text-cyan-300' : 'text-sidebar-muted group-hover:text-sidebar-foreground')} />
+          <Icon className={cn('size-[18px] shrink-0', active ? 'text-white' : 'text-sidebar-muted group-hover:text-sidebar-foreground')} />
           {!collapsed && <span className="truncate">{item.label}</span>}
           {collapsed && <span className="sr-only">{item.label}</span>}
         </Link>
@@ -107,7 +106,7 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
                       )}
                     >
                       {collapsed ? (
-                        <CircleParking className={cn('size-[18px]', onParkingPage && 'text-cyan-300')} />
+                        <CircleParking className={cn('size-[18px]', onParkingPage && 'text-primary')} />
                       ) : (
                         <span className="flex-1 text-left">{parkingNav.title}</span>
                       )}

@@ -81,7 +81,7 @@ export function SocietySwitcher({ variant = 'header', onSwitched }: { variant?: 
           dark ? 'bg-sidebar-active/60 text-sidebar-foreground' : 'text-heading',
         )}
       >
-        <Building2 className={cn('size-4 shrink-0', dark ? 'text-cyan-300' : 'text-primary')} />
+        <Building2 className={cn('size-4 shrink-0', dark ? 'text-red-400' : 'text-primary')} />
         <span className="truncate font-medium">{label}</span>
       </div>
     )
@@ -100,7 +100,7 @@ export function SocietySwitcher({ variant = 'header', onSwitched }: { variant?: 
               : 'border-border bg-surface text-heading hover:bg-surface-muted',
           )}
         >
-          <Building2 className={cn('size-4 shrink-0', dark ? 'text-cyan-300' : 'text-primary')} />
+          <Building2 className={cn('size-4 shrink-0', dark ? 'text-red-400' : 'text-primary')} />
           <span className={cn('flex-1 truncate font-medium', !societyId && 'opacity-80')}>{label}</span>
           <ChevronsUpDown className="size-3.5 shrink-0 opacity-60" />
         </button>

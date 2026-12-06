@@ -97,7 +97,7 @@ export function GlobalSearch() {
         </button>
       </D.Trigger>
       <D.Portal>
-        <D.Overlay className="fixed inset-0 z-50 bg-slate-950/50 data-[state=open]:animate-fade-in" />
+        <D.Overlay className="fixed inset-0 z-50 bg-zinc-950/50 data-[state=open]:animate-fade-in" />
         <D.Content className="fixed left-1/2 top-[12vh] z-50 w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-surface shadow-2xl data-[state=open]:animate-zoom-in">
           <D.Title className="sr-only">Search</D.Title>
           <D.Description className="sr-only">Jump to a page or search records you have access to.</D.Description>

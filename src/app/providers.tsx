@@ -14,7 +14,7 @@ function ThemeSync() {
   const dark = theme === 'dark' || (theme === 'system' && systemDark)
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0b1120' : '#0f172a')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0d0d0d' : '#1f1f1f')
   }, [dark])
   return null
 }

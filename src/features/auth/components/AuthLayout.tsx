@@ -26,7 +26,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           }}
         />
         <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-primary/30 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-16 size-96 rounded-full bg-cyan-500/20 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-16 size-96 rounded-full bg-red-500/20 blur-3xl" />
         <div className="relative">
           <Logo inverted />
         </div>
@@ -42,7 +42,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
             {points.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-center gap-3 text-sm text-sidebar-foreground">
                 <span className="flex size-9 items-center justify-center rounded-lg bg-white/10">
-                  <Icon className="size-4 text-cyan-300" />
+                  <Icon className="size-4 text-red-300" />
                 </span>
                 {text}
               </li>
