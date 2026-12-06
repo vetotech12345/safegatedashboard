@@ -1,6 +1,5 @@
-// DEVELOPMENT ONLY. Mock of the PROPOSED polls and events API (Flutter docs/API_INTEGRATION.md § Polls, § Events),
-// admin side. The resident contract lets only the creator close a poll and only the organizer cancel an event (and
-// cancel has no body); admin close / cancel with a required reason is a proposal (docs/MISSING_BACKEND_APIS.md #15).
+// DEVELOPMENT ONLY. Mock of the polls and events API, office side (backend V16, PollService / EventService): the
+// office closes a poll early and cancels an event with a required reason.
 
 import type { Poll, SocietyEvent } from '@/features/community/types'
 import type { EventRow, PollRow } from '../communityDb'
@@ -112,8 +111,7 @@ route('POST', '/events/:id/cancel', ({ req, db }) => {
   const e = inScope(db.community.events.find((x) => x.id === req.params.id), societyId, EVENT_NOT_FOUND)
   const body = bodyOf<{ reason: string }>(req)
   new Validator().required(trimToNull(body.reason), 'reason', 'Give a reason for residents').maxLength(body.reason, 200, 'reason').done()
-  if (e.cancelledAt) throw fail.conflict('EVENT_CANCELLED', 'This event is already cancelled.')
-  if (Date.parse(e.endsAt) <= Date.now()) throw fail.conflict('EVENT_OVER', 'This event is over and can no longer be cancelled.')
+  if (e.cancelledAt || Date.parse(e.endsAt) <= Date.now()) throw fail.conflict('EVENT_CLOSED', 'This event is cancelled or already over.')
   e.cancelledAt = new Date().toISOString()
   e.cancelledByUserId = user.id
   e.cancellationReason = trimToNull(body.reason)

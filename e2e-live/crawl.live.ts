@@ -14,6 +14,8 @@ const SOCIETY_PAGES = [
   'parking/overview', 'parking/vehicles', 'parking/areas', 'parking/slots', 'parking/allocations', 'parking/permits',
   'parking/requests', 'parking/visitor-parking', 'parking/common', 'parking/sessions', 'parking/paid',
   'parking/rates', 'parking/payments', 'parking/reports', 'parking/settings',
+  // Backend V16: the office on SOS, polls & events and the gate pass log.
+  'sos', 'community', 'passes',
 ]
 // List pages whose first row opens a detail page
 const SOCIETY_DETAILS = [

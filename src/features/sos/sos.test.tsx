@@ -136,8 +136,8 @@ describe('SOS monitor: active alerts', () => {
     renderPage()
     await user.click(within(await rowFor(label)).getByRole('button', { name: `Acknowledge alert from ${label}` }))
     expect(within(await rowFor(label)).getByText('Acknowledged')).toBeInTheDocument()
-    server.reject(new ApiError({ kind: 'conflict', status: 409, code: 'ALERT_ALREADY_ACKNOWLEDGED', message: 'Ramesh already acknowledged this alert.' }))
-    expect(await screen.findByText('Ramesh already acknowledged this alert.')).toBeInTheDocument()
+    server.reject(new ApiError({ kind: 'conflict', status: 409, code: 'ALERT_ALREADY_TAKEN', message: 'Already taken by Ramesh.' }))
+    expect(await screen.findByText('Already taken by Ramesh.')).toBeInTheDocument()
     await waitFor(() => expect(within(screen.getAllByRole('cell', { name: label })[0].closest('tr')!).getByText('Raised')).toBeInTheDocument())
   })
 

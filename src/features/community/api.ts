@@ -1,7 +1,7 @@
 import { api, cleanParams } from '@/services/apiClient'
 import type { CancelEventRequest, EventListQuery, EventPage, Poll, PollListQuery, PollPage, SocietyEvent } from './types'
 
-/** PROPOSED endpoints (not in the backend yet), see ./types.ts. */
+/** /api/v1/polls and /api/v1/events, office side (backend V16). See ./types.ts. */
 export const pollsApi = {
   list: (query: PollListQuery, signal?: AbortSignal) => api.get<PollPage>('/polls', { params: cleanParams(query), signal }).then((r) => r.data),
   get: (id: string, signal?: AbortSignal) => api.get<Poll>(`/polls/${id}`, { signal }).then((r) => r.data),

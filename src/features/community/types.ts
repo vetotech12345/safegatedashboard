@@ -1,9 +1,9 @@
 import type { Instant, Page, PageQuery, UserRef, UUID } from '@/types/api'
 
 /**
- * Polls and society events. Mirrors the PROPOSED contract in the Flutter app
- * (mygateappflutter docs/API_INTEGRATION.md § Polls, § Events). The backend has none of it yet.
- * Fields and rules marked "admin proposal" are additions the dashboard needs (docs/MISSING_BACKEND_APIS.md #15).
+ * Polls and society events: backend /api/v1/polls and /api/v1/events (Flutter docs/API_INTEGRATION.md § Polls,
+ * § Events). Fields and rules marked "admin" were added in backend V16: the office reads with COMMUNITY_VIEW and
+ * closes / cancels with COMMUNITY_MODERATE (cancel needs a reason).
  */
 
 export interface PollOption {
@@ -21,7 +21,7 @@ export interface Poll {
   closesAt: Instant
   /** Set when the poll was closed before `closesAt`. */
   closedEarlyAt: Instant | null
-  /** Admin proposal: who closed it early (the resident contract only has the creator closing). */
+  /** Admin (V16): who closed it early (the resident contract only has the creator closing). */
   closedEarlyBy: UserRef | null
   /** The caller's vote; always null for admins (they do not vote). */
   myOptionId: string | null
@@ -44,9 +44,9 @@ export interface SocietyEvent {
   cancelled: boolean
   /** Head count of everyone going (sum of RSVP `people`). */
   goingCount: number
-  /** Admin proposal: number of households that RSVP'd (goingCount counts people). */
+  /** Admin (V16): number of households that RSVP'd (goingCount counts people). */
   rsvpCount: number
-  /** Admin proposal: cancellation details. */
+  /** Admin (V16): cancellation details. */
   cancelledAt: Instant | null
   cancelledBy: UserRef | null
   cancellationReason: string | null
@@ -64,7 +64,7 @@ export interface EventListQuery extends PageQuery {
   scope: EventScope
 }
 
-/** Admin proposal: the resident contract's cancel has no body. */
+/** Admin (V16): the resident contract's cancel has no body. */
 export interface CancelEventRequest {
   reason: string
 }

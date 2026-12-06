@@ -1,7 +1,5 @@
-// DEVELOPMENT ONLY. Mock of the PROPOSED emergency-alerts API (Flutter docs/API_INTEGRATION.md § SOS), admin side.
-// Admin read access and admin acknowledge / resolve are themselves proposals (docs/audit-dashboard.md C5): the
-// Flutter contract gives those actions to guards only. Resolve requires a note here (the guard contract makes it
-// optional), matching the dashboard's rule.
+// DEVELOPMENT ONLY. Mock of the emergency-alerts API, office side (backend V16, EmergencyAlertService): the office
+// reads every alert, acknowledges from RAISED only and resolves with a required note.
 
 import type { EmergencyAlert } from '@/features/sos/types'
 import { adminContext, audit, flatRef, flatResidentIds, inScope, notify } from '../context'
@@ -56,7 +54,7 @@ route('POST', '/emergency-alerts/:id/acknowledge', ({ req, db }) => {
   const { user, societyId } = adminContext(db, req)
   const a = inScope(db.sos.alerts.find((x) => x.id === req.params.id), societyId, NOT_FOUND)
   if (!OPEN.has(a.status)) throw closedConflict(a)
-  if (a.status !== 'RAISED') throw fail.conflict('ALERT_ALREADY_ACKNOWLEDGED', `${a.acknowledgedByName ?? 'Someone'} already acknowledged this alert.`)
+  if (a.status !== 'RAISED') throw fail.conflict('ALERT_ALREADY_TAKEN', `Already taken by ${a.acknowledgedByName ?? 'someone else'}.`)
   const at = new Date().toISOString()
   const name = user.name ?? 'Society office'
   Object.assign(a, { status: 'ACKNOWLEDGED', acknowledgedByName: name, acknowledgedByMobile: user.mobile, acknowledgedAt: at })

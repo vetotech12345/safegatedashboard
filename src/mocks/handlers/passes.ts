@@ -1,6 +1,5 @@
-// DEVELOPMENT ONLY. Mock of the PROPOSED gate pass and kid exit pass API (Flutter docs/API_INTEGRATION.md
-// § Gate passes, § Kid exit passes), admin side and READ-ONLY. Admin read access is a proposal
-// (docs/MISSING_BACKEND_APIS.md #16); like the contract, the only list filter is `scope`.
+// DEVELOPMENT ONLY. Mock of the gate pass and kid exit pass API, office side and READ-ONLY (backend V16,
+// GATE_PASS_LOG_VIEW). Like the backend, the only list filter is `scope`.
 
 import type { GatePass, KidExitPass } from '@/features/passes/types'
 import { adminContext, flatRef, gateRef, inScope } from '../context'

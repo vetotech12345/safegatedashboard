@@ -102,6 +102,14 @@ export const PERMISSION_MODULES: CatalogModule[] = [
     ['GUARD_EDIT', 'EDIT', S, 'Edit guards, their gate permissions and their status'],
     ['GUARD_ASSIGN', 'ASSIGN', S, 'Assign guards to gates and shifts'],
   ]),
+  // V16: the office on emergency alerts and the gate pass log.
+  mod('SECURITY_MANAGEMENT', 'Security Management', 'EMERGENCY_ALERTS', 'Emergency alerts (SOS)', [
+    ['EMERGENCY_ALERT_VIEW', 'VIEW', S, "View the society's emergency alerts (SOS)"],
+    ['EMERGENCY_ALERT_MANAGE', 'MANAGE', S, 'Acknowledge and resolve emergency alerts from the office'],
+  ]),
+  mod('SECURITY_MANAGEMENT', 'Security Management', 'GATE_PASSES', 'Gate & kid exit passes', [
+    ['GATE_PASS_LOG_VIEW', 'VIEW', S, 'View the gate pass and kid exit pass log'],
+  ]),
   mod('FINANCE', 'Finance & Accounting', 'MAINTENANCE_BILLS', 'Maintenance bills & payments', [
     ['BILL_VIEW', 'VIEW', S, "View every flat's maintenance bills and payments"],
     ['BILL_CREATE', 'CREATE', S, 'Issue maintenance bills'],
@@ -130,6 +138,11 @@ export const PERMISSION_MODULES: CatalogModule[] = [
     ['NOTICE_DELETE', 'DELETE', S, 'Delete notices'],
     ['NOTICE_PUBLISH', 'APPROVE', S, 'Publish notices to residents and guards'],
   ]),
+  // V16: the office moderates polls and events.
+  mod('COMMUNICATION', 'Communication', 'COMMUNITY', 'Polls & events', [
+    ['COMMUNITY_VIEW', 'VIEW', S, "View the society's polls and events"],
+    ['COMMUNITY_MODERATE', 'MANAGE', S, 'Close polls early and cancel events'],
+  ]),
   mod('REPORTS', 'Reports & Analytics', 'SOCIETY_REPORTS', 'Society dashboard & reports', [
     ['REPORT_VIEW', 'VIEW', S, 'View society dashboards and reports'],
     ['REPORT_EXPORT', 'EXPORT', S, 'Download lists and reports as CSV files'],
@@ -139,19 +152,6 @@ export const PERMISSION_MODULES: CatalogModule[] = [
   ]),
   mod('REPORTS', 'Reports & Analytics', 'AUDIT_LOGS', 'Audit log', [
     ['AUDIT_VIEW', 'VIEW', S, 'View the society audit log'],
-  ]),
-  // PROPOSED by the dashboard, NOT in the backend migrations: staff codes for the mock-first SOS, polls & events and
-  // gate pass pages (src/utils/permissions.ts PROPOSED_SOCIETY_PERMISSIONS). Rename when the backend adds them.
-  mod('PROPOSED', 'Proposed (not in backend yet)', 'EMERGENCY_ALERTS', 'Emergency alerts (SOS)', [
-    ['EMERGENCY_ALERT_VIEW', 'VIEW', S, "View the society's emergency alerts"],
-    ['EMERGENCY_ALERT_MANAGE', 'MANAGE', S, 'Acknowledge and resolve emergency alerts from the office'],
-  ]),
-  mod('PROPOSED', 'Proposed (not in backend yet)', 'COMMUNITY', 'Polls & events', [
-    ['COMMUNITY_VIEW', 'VIEW', S, "View the society's polls and events"],
-    ['COMMUNITY_MODERATE', 'MANAGE', S, 'Close polls and cancel events'],
-  ]),
-  mod('PROPOSED', 'Proposed (not in backend yet)', 'GATE_PASSES', 'Gate & kid exit passes', [
-    ['GATE_PASS_LOG_VIEW', 'VIEW', S, 'View the gate pass and kid exit pass log'],
   ]),
   mod('MOBILE_APP', 'Mobile app', 'RESIDENT_APP', 'Resident app', [
     ['FLAT_VIEW_OWN', 'USE', R, 'View own flat details'],
@@ -208,23 +208,23 @@ export interface RoleSeed {
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean)
 
-/** Built-in roles and the global staff templates (V13, with the V14 EMERGENCY_RESPOND move and the V15 split). */
+/** Built-in roles and the global staff templates (V13, with the V14 EMERGENCY_RESPOND move, the V15 split and V16). */
 export const ROLE_SEEDS: RoleSeed[] = [
   { code: 'SUPER_ADMIN', name: 'Super Admin', category: 'PLATFORM', type: 'PLATFORM', scope: 'PLATFORM', sortOrder: 1, description: 'Platform administrator', permissions: [...ALL.filter((c) => PERMISSION_SCOPE[c] === 'PLATFORM'), ...SOCIETY_ALL] },
   { code: 'SOCIETY_ADMIN', name: 'Society Admin', category: 'ADMINISTRATION', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 10, description: 'Administrator of one or more societies', permissions: SOCIETY_ALL },
-  { code: 'COMMUNITY_ADMIN', name: 'Community Admin', category: 'ADMINISTRATION', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 20, description: 'Runs community communication, amenities and resident issues', permissions: words('SOCIETY_VIEW RESIDENT_VIEW COMPLAINT_VIEW COMPLAINT_EDIT COMPLAINT_ASSIGN AMENITY_VIEW AMENITY_APPROVE AMENITY_MANAGE NOTICE_READ NOTICE_CREATE NOTICE_EDIT NOTICE_DELETE NOTICE_PUBLISH REPORT_VIEW REPORT_EXPORT') },
-  { code: 'SOCIETY_MANAGER', name: 'Society Manager', category: 'OPERATIONS', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 30, description: 'Day-to-day operations of the society office', permissions: words('SOCIETY_VIEW STRUCTURE_MANAGE PARKING_VIEW PARKING_INVENTORY_MANAGE PARKING_ALLOCATION_MANAGE RESIDENT_VIEW RESIDENT_CREATE RESIDENT_EDIT RESIDENT_DELETE RESIDENT_APPROVE STAFF_VIEW STAFF_CREATE STAFF_EDIT VISITOR_LOG_VIEW DELIVERY_LOG_VIEW PARKING_LOG_VIEW VEHICLE_VIEW VEHICLE_CREATE VEHICLE_EDIT VEHICLE_APPROVE GATE_MANAGE GUARD_VIEW GUARD_CREATE GUARD_EDIT GUARD_ASSIGN COMPLAINT_VIEW COMPLAINT_EDIT COMPLAINT_ASSIGN AMENITY_VIEW AMENITY_APPROVE AMENITY_MANAGE NOTICE_READ NOTICE_CREATE NOTICE_EDIT NOTICE_DELETE NOTICE_PUBLISH REPORT_VIEW REPORT_EXPORT') },
-  { code: 'PRESIDENT', name: 'President / Chairman', category: 'COMMITTEE', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 40, description: 'Committee president / chairman: oversight and approvals', permissions: words('SOCIETY_VIEW PARKING_VIEW ROLE_VIEW RESIDENT_VIEW RESIDENT_CREATE RESIDENT_EDIT RESIDENT_DELETE RESIDENT_APPROVE STAFF_VIEW VISITOR_LOG_VIEW DELIVERY_LOG_VIEW PARKING_LOG_VIEW COMPLAINT_VIEW COMPLAINT_EDIT COMPLAINT_ASSIGN NOTICE_READ NOTICE_CREATE NOTICE_EDIT NOTICE_DELETE NOTICE_PUBLISH REPORT_VIEW REPORT_EXPORT PARKING_REPORT_VIEW AUDIT_VIEW') },
-  { code: 'SECRETARY', name: 'Secretary', category: 'COMMITTEE', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 50, description: 'Committee secretary: residents, notices and records', permissions: words('SOCIETY_VIEW SOCIETY_UPDATE ROLE_VIEW RESIDENT_VIEW RESIDENT_CREATE RESIDENT_EDIT RESIDENT_DELETE RESIDENT_APPROVE STAFF_VIEW VISITOR_LOG_VIEW DELIVERY_LOG_VIEW COMPLAINT_VIEW COMPLAINT_EDIT COMPLAINT_ASSIGN AMENITY_VIEW AMENITY_APPROVE AMENITY_MANAGE NOTICE_READ NOTICE_CREATE NOTICE_EDIT NOTICE_DELETE NOTICE_PUBLISH REPORT_VIEW REPORT_EXPORT AUDIT_VIEW') },
+  { code: 'COMMUNITY_ADMIN', name: 'Community Admin', category: 'ADMINISTRATION', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 20, description: 'Runs community communication, amenities and resident issues', permissions: words('SOCIETY_VIEW RESIDENT_VIEW COMPLAINT_VIEW COMPLAINT_EDIT COMPLAINT_ASSIGN AMENITY_VIEW AMENITY_APPROVE AMENITY_MANAGE NOTICE_READ NOTICE_CREATE NOTICE_EDIT NOTICE_DELETE NOTICE_PUBLISH REPORT_VIEW REPORT_EXPORT COMMUNITY_VIEW COMMUNITY_MODERATE') },
+  { code: 'SOCIETY_MANAGER', name: 'Society Manager', category: 'OPERATIONS', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 30, description: 'Day-to-day operations of the society office', permissions: words('SOCIETY_VIEW STRUCTURE_MANAGE PARKING_VIEW PARKING_INVENTORY_MANAGE PARKING_ALLOCATION_MANAGE RESIDENT_VIEW RESIDENT_CREATE RESIDENT_EDIT RESIDENT_DELETE RESIDENT_APPROVE STAFF_VIEW STAFF_CREATE STAFF_EDIT VISITOR_LOG_VIEW DELIVERY_LOG_VIEW PARKING_LOG_VIEW VEHICLE_VIEW VEHICLE_CREATE VEHICLE_EDIT VEHICLE_APPROVE GATE_MANAGE GUARD_VIEW GUARD_CREATE GUARD_EDIT GUARD_ASSIGN COMPLAINT_VIEW COMPLAINT_EDIT COMPLAINT_ASSIGN AMENITY_VIEW AMENITY_APPROVE AMENITY_MANAGE NOTICE_READ NOTICE_CREATE NOTICE_EDIT NOTICE_DELETE NOTICE_PUBLISH REPORT_VIEW REPORT_EXPORT EMERGENCY_ALERT_VIEW EMERGENCY_ALERT_MANAGE GATE_PASS_LOG_VIEW COMMUNITY_VIEW COMMUNITY_MODERATE') },
+  { code: 'PRESIDENT', name: 'President / Chairman', category: 'COMMITTEE', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 40, description: 'Committee president / chairman: oversight and approvals', permissions: words('SOCIETY_VIEW PARKING_VIEW ROLE_VIEW RESIDENT_VIEW RESIDENT_CREATE RESIDENT_EDIT RESIDENT_DELETE RESIDENT_APPROVE STAFF_VIEW VISITOR_LOG_VIEW DELIVERY_LOG_VIEW PARKING_LOG_VIEW COMPLAINT_VIEW COMPLAINT_EDIT COMPLAINT_ASSIGN NOTICE_READ NOTICE_CREATE NOTICE_EDIT NOTICE_DELETE NOTICE_PUBLISH REPORT_VIEW REPORT_EXPORT PARKING_REPORT_VIEW AUDIT_VIEW EMERGENCY_ALERT_VIEW GATE_PASS_LOG_VIEW COMMUNITY_VIEW') },
+  { code: 'SECRETARY', name: 'Secretary', category: 'COMMITTEE', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 50, description: 'Committee secretary: residents, notices and records', permissions: words('SOCIETY_VIEW SOCIETY_UPDATE ROLE_VIEW RESIDENT_VIEW RESIDENT_CREATE RESIDENT_EDIT RESIDENT_DELETE RESIDENT_APPROVE STAFF_VIEW VISITOR_LOG_VIEW DELIVERY_LOG_VIEW COMPLAINT_VIEW COMPLAINT_EDIT COMPLAINT_ASSIGN AMENITY_VIEW AMENITY_APPROVE AMENITY_MANAGE NOTICE_READ NOTICE_CREATE NOTICE_EDIT NOTICE_DELETE NOTICE_PUBLISH REPORT_VIEW REPORT_EXPORT AUDIT_VIEW COMMUNITY_VIEW COMMUNITY_MODERATE') },
   { code: 'TREASURER', name: 'Treasurer', category: 'FINANCE', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 60, description: 'Finance and accounting management, including approvals', permissions: words('SOCIETY_VIEW PARKING_VIEW RESIDENT_VIEW PARKING_LOG_VIEW BILL_VIEW BILL_CREATE BILL_PAYMENT_RECORD BILL_WAIVE PARKING_PAYMENT_RECORD PARKING_PAYMENT_MANAGE PARKING_RATE_MANAGE NOTICE_READ REPORT_VIEW REPORT_EXPORT PARKING_REPORT_VIEW AUDIT_VIEW') },
   { code: 'ACCOUNTANT', name: 'Accountant', category: 'FINANCE', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 70, description: 'Accounting operations: bills and payments', permissions: words('SOCIETY_VIEW PARKING_VIEW RESIDENT_VIEW PARKING_LOG_VIEW BILL_VIEW BILL_CREATE BILL_PAYMENT_RECORD PARKING_PAYMENT_RECORD NOTICE_READ REPORT_VIEW REPORT_EXPORT PARKING_REPORT_VIEW') },
   { code: 'AUDITOR', name: 'Auditor', category: 'FINANCE', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 80, description: 'Read-only access to financial data, reports and the audit log', permissions: words('SOCIETY_VIEW PARKING_VIEW ROLE_VIEW PARKING_LOG_VIEW BILL_VIEW NOTICE_READ REPORT_VIEW REPORT_EXPORT PARKING_REPORT_VIEW AUDIT_VIEW') },
-  { code: 'SECURITY_ADMIN', name: 'Society Security Admin', category: 'SECURITY', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 90, description: 'Configures society security: gates, guards, staff and vehicles', permissions: words('SOCIETY_VIEW PARKING_VIEW RESIDENT_VIEW STAFF_VIEW STAFF_CREATE STAFF_EDIT VISITOR_LOG_VIEW DELIVERY_LOG_VIEW PARKING_LOG_VIEW VEHICLE_VIEW VEHICLE_CREATE VEHICLE_EDIT VEHICLE_APPROVE GATE_MANAGE GUARD_VIEW GUARD_CREATE GUARD_EDIT GUARD_ASSIGN NOTICE_READ REPORT_VIEW REPORT_EXPORT AUDIT_VIEW') },
-  { code: 'SECURITY_MANAGER', name: 'Security Manager', category: 'SECURITY', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 100, description: 'Supervises guards, visitor and gate activity', permissions: words('SOCIETY_VIEW PARKING_VIEW RESIDENT_VIEW STAFF_VIEW VISITOR_LOG_VIEW DELIVERY_LOG_VIEW PARKING_LOG_VIEW GUARD_VIEW GUARD_CREATE GUARD_EDIT GUARD_ASSIGN NOTICE_READ REPORT_VIEW REPORT_EXPORT') },
+  { code: 'SECURITY_ADMIN', name: 'Society Security Admin', category: 'SECURITY', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 90, description: 'Configures society security: gates, guards, staff and vehicles', permissions: words('SOCIETY_VIEW PARKING_VIEW RESIDENT_VIEW STAFF_VIEW STAFF_CREATE STAFF_EDIT VISITOR_LOG_VIEW DELIVERY_LOG_VIEW PARKING_LOG_VIEW VEHICLE_VIEW VEHICLE_CREATE VEHICLE_EDIT VEHICLE_APPROVE GATE_MANAGE GUARD_VIEW GUARD_CREATE GUARD_EDIT GUARD_ASSIGN NOTICE_READ REPORT_VIEW REPORT_EXPORT AUDIT_VIEW EMERGENCY_ALERT_VIEW EMERGENCY_ALERT_MANAGE GATE_PASS_LOG_VIEW') },
+  { code: 'SECURITY_MANAGER', name: 'Security Manager', category: 'SECURITY', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 100, description: 'Supervises guards, visitor and gate activity', permissions: words('SOCIETY_VIEW PARKING_VIEW RESIDENT_VIEW STAFF_VIEW VISITOR_LOG_VIEW DELIVERY_LOG_VIEW PARKING_LOG_VIEW GUARD_VIEW GUARD_CREATE GUARD_EDIT GUARD_ASSIGN NOTICE_READ REPORT_VIEW REPORT_EXPORT EMERGENCY_ALERT_VIEW EMERGENCY_ALERT_MANAGE GATE_PASS_LOG_VIEW') },
   { code: 'HELPDESK_MANAGER', name: 'Helpdesk Manager', category: 'OPERATIONS', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 110, description: 'Handles complaints and the helpdesk', permissions: words('SOCIETY_VIEW RESIDENT_VIEW COMPLAINT_VIEW COMPLAINT_EDIT COMPLAINT_ASSIGN NOTICE_READ REPORT_VIEW REPORT_EXPORT') },
   { code: 'FACILITY_MANAGER', name: 'Facility Manager', category: 'OPERATIONS', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 120, description: 'Amenities, facility maintenance and parking inventory', permissions: words('SOCIETY_VIEW PARKING_VIEW PARKING_INVENTORY_MANAGE RESIDENT_VIEW STAFF_VIEW COMPLAINT_VIEW COMPLAINT_EDIT COMPLAINT_ASSIGN AMENITY_VIEW AMENITY_APPROVE AMENITY_MANAGE NOTICE_READ REPORT_VIEW REPORT_EXPORT') },
   { code: 'UTILITY_MANAGER', name: 'Utility Manager', category: 'OPERATIONS', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 130, description: 'Utilities: outage notices and utility complaints', permissions: words('SOCIETY_VIEW RESIDENT_VIEW COMPLAINT_VIEW COMPLAINT_EDIT COMPLAINT_ASSIGN NOTICE_READ NOTICE_CREATE NOTICE_EDIT NOTICE_DELETE NOTICE_PUBLISH REPORT_VIEW REPORT_EXPORT') },
-  { code: 'READ_ONLY_ADMIN', name: 'Read-Only Admin', category: 'ADMINISTRATION', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 140, description: 'Read-only access to the society administration', permissions: words('SOCIETY_VIEW PARKING_VIEW ROLE_VIEW RESIDENT_VIEW STAFF_VIEW VISITOR_LOG_VIEW DELIVERY_LOG_VIEW PARKING_LOG_VIEW VEHICLE_VIEW GUARD_VIEW BILL_VIEW COMPLAINT_VIEW AMENITY_VIEW NOTICE_READ REPORT_VIEW PARKING_REPORT_VIEW AUDIT_VIEW') },
+  { code: 'READ_ONLY_ADMIN', name: 'Read-Only Admin', category: 'ADMINISTRATION', type: 'ADMIN', scope: 'SOCIETY', sortOrder: 140, description: 'Read-only access to the society administration', permissions: words('SOCIETY_VIEW PARKING_VIEW ROLE_VIEW RESIDENT_VIEW STAFF_VIEW VISITOR_LOG_VIEW DELIVERY_LOG_VIEW PARKING_LOG_VIEW VEHICLE_VIEW GUARD_VIEW BILL_VIEW COMPLAINT_VIEW AMENITY_VIEW NOTICE_READ REPORT_VIEW PARKING_REPORT_VIEW AUDIT_VIEW EMERGENCY_ALERT_VIEW GATE_PASS_LOG_VIEW COMMUNITY_VIEW') },
   { code: 'GUARD', name: 'Security Guard', category: 'SECURITY', type: 'GUARD', scope: 'SOCIETY', sortOrder: 200, description: 'Security guard operating a society gate', permissions: words('PARKING_VIEW NOTICE_READ GATE_VISITOR_OPERATE GATE_DELIVERY_OPERATE GATE_STAFF_OPERATE GATE_VEHICLE_OPERATE GATE_LOG_VIEW EMERGENCY_RESPOND') },
   { code: 'RESIDENT', name: 'Resident (Owner / Tenant)', category: 'RESIDENT', type: 'RESIDENT', scope: 'SOCIETY', sortOrder: 300, description: 'Owner or tenant living in a flat', permissions: words('PARKING_VIEW NOTICE_READ FLAT_VIEW_OWN RESIDENT_REQUEST FAMILY_MANAGE VISITOR_INVITE VISITOR_DECIDE VISITOR_VIEW_OWN DELIVERY_DECIDE DELIVERY_VIEW_OWN STAFF_VIEW_OWN COMPLAINT_CREATE COMPLAINT_VIEW_OWN VEHICLE_REGISTER_OWN PARKING_REQUEST PARKING_VIEW_OWN COMMUNITY_PARTICIPATE GATE_PASS_CREATE KID_PASS_CREATE EMERGENCY_RAISE AMENITY_BOOK BILL_VIEW_OWN') },
 ]

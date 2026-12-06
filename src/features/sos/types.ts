@@ -1,9 +1,9 @@
 import type { FlatRef, Instant, PageQuery, TimelineEvent, UUID } from '@/types/api'
 
 /**
- * Emergency alerts (SOS). Mirrors the PROPOSED contract in the Flutter app
- * (mygateappflutter docs/API_INTEGRATION.md § "Emergency alerts (SOS)"). The backend has no such endpoint yet;
- * admin access to the list and to acknowledge / resolve is a further proposal (docs/audit-dashboard.md C5).
+ * Emergency alerts (SOS): backend /api/v1/emergency-alerts (Flutter docs/API_INTEGRATION.md § "Emergency alerts (SOS)").
+ * Since backend V16 the office reads every alert with EMERGENCY_ALERT_VIEW and acknowledges / resolves with
+ * EMERGENCY_ALERT_MANAGE; resolving from the office needs a note. In list responses `history` is empty.
  */
 export type EmergencyCategory = 'MEDICAL' | 'FIRE' | 'SECURITY' | 'LIFT_STUCK' | 'ANIMAL' | 'OTHER'
 

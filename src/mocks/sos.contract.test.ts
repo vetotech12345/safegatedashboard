@@ -57,7 +57,7 @@ describe('acknowledge', () => {
     expect(after.status).toBe('ACKNOWLEDGED')
     expect(after.acknowledgedBy).toEqual({ name: admin.name, mobile: admin.mobile })
     expect(Date.parse(after.acknowledgedAt!)).toBeGreaterThan(Date.now() - 5000)
-    await expect(sosApi.acknowledge(raised.id)).rejects.toMatchObject({ status: 409, code: 'ALERT_ALREADY_ACKNOWLEDGED' })
+    await expect(sosApi.acknowledge(raised.id)).rejects.toMatchObject({ status: 409, code: 'ALERT_ALREADY_TAKEN' })
   })
 })
 

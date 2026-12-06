@@ -179,7 +179,7 @@ const ENDPOINT_PERMISSIONS: [RegExp, Needs, Needs][] = [
   [/^\/amenity-bookings/, 'AMENITY_VIEW', 'AMENITY_APPROVE'],
   [/^\/amenities/, 'AMENITY_VIEW', 'AMENITY_MANAGE'],
   [/^\/billing\//, 'BILL_VIEW', 'BILL_CREATE'],
-  // Proposed codes (src/utils/permissions.ts PROPOSED_SOCIETY_PERMISSIONS).
+  // V16: the office on SOS, polls & events and the gate pass log.
   [/^\/emergency-alerts/, 'EMERGENCY_ALERT_VIEW', 'EMERGENCY_ALERT_MANAGE'],
   [/^\/(polls|events)/, 'COMMUNITY_VIEW', 'COMMUNITY_MODERATE'],
   [/^\/(gate-passes|kid-exit-passes)/, 'GATE_PASS_LOG_VIEW', 'GATE_PASS_LOG_VIEW'],

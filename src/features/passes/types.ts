@@ -1,10 +1,9 @@
 import type { FlatRef, GateRef, Instant, Page, PageQuery, TimelineEvent, UUID } from '@/types/api'
 
 /**
- * Gate passes (items leaving a flat) and kid exit passes. Mirrors the PROPOSED contract in the Flutter app
- * (mygateappflutter docs/API_INTEGRATION.md § Gate passes, § Kid exit passes). The backend has none of it yet, and the
- * contract only gives residents (their flats) and guards (the society) read access: admin read access is a proposal
- * (docs/MISSING_BACKEND_APIS.md #16). The dashboard only reads these records.
+ * Gate passes (items leaving a flat) and kid exit passes: backend /api/v1/gate-passes and /api/v1/kid-exit-passes
+ * (Flutter docs/API_INTEGRATION.md § Gate passes, § Kid exit passes). Since backend V16 the office reads the whole
+ * society's log with GATE_PASS_LOG_VIEW. The dashboard only reads these records; in list responses `history` is empty.
  */
 
 export interface PassPerson {

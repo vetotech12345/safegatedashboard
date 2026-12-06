@@ -1,9 +1,7 @@
 /**
- * @live SOS monitor against the LIVE backend. SKIPPED until the backend ships the emergency-alerts endpoints
- * (proposed contract: mygateappflutter docs/API_INTEGRATION.md § SOS, plus the admin access in
- * docs/audit-dashboard.md C5). Turn it on with SOS_BACKEND=1 once they exist:
+ * @live SOS monitor against the LIVE backend (office access since backend V16):
  *
- *   SOS_BACKEND=1 npx playwright test -c e2e-live sos
+ *   npx playwright test -c e2e-live sos
  *
  * A resident raises an alert through the API; the admin sees it arrive on the monitor (banner within one 10 s
  * poll), acknowledges it and resolves it with a note.
@@ -15,7 +13,6 @@ const API = 'http://localhost:8080/api/v1'
 const RESIDENT = '9876543210'
 const ADMIN = '9876500100'
 
-test.skip(!process.env.SOS_BACKEND, 'Backend has no /emergency-alerts endpoints yet (set SOS_BACKEND=1 when it does)')
 test.describe.configure({ mode: 'serial' })
 
 async function token(request: APIRequestContext, mobile: string): Promise<string> {

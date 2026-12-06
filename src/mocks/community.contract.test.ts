@@ -78,9 +78,9 @@ describe('event scopes and cancel', () => {
     await expect(eventsApi.cancel(target.id, { reason: ' ' })).rejects.toMatchObject({ status: 400, code: 'VALIDATION_FAILED', fieldErrors: { reason: expect.any(String) } })
     const cancelled = await eventsApi.cancel(target.id, { reason: 'Clubhouse booked for repairs' })
     expect(cancelled).toMatchObject({ cancelled: true, cancellationReason: 'Clubhouse booked for repairs', cancelledBy: { id: admin.id, name: admin.name } })
-    await expect(eventsApi.cancel(target.id, { reason: 'Again' })).rejects.toMatchObject({ status: 409, code: 'EVENT_CANCELLED' })
+    await expect(eventsApi.cancel(target.id, { reason: 'Again' })).rejects.toMatchObject({ status: 409, code: 'EVENT_CLOSED' })
     const [past] = (await eventsApi.list({ scope: 'PAST' })).content
-    await expect(eventsApi.cancel(past.id, { reason: 'Too late' })).rejects.toMatchObject({ status: 409, code: 'EVENT_OVER' })
+    await expect(eventsApi.cancel(past.id, { reason: 'Too late' })).rejects.toMatchObject({ status: 409, code: 'EVENT_CLOSED' })
   })
 
   it('tells the organizer and everyone who RSVP’d', async () => {

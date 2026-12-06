@@ -23,7 +23,7 @@ export const PLATFORM_PERMISSIONS = [
  * Permissions that staff roles can hold in a society (scope SOCIETY in the backend catalogue, in catalogue order).
  * Since V15 every operation has its own code (RESIDENT_CREATE, BILL_WAIVE, ...); the coarse *_MANAGE codes of V13
  * that covered several operations are gone, except where a module has one setup operation (STRUCTURE_MANAGE,
- * AMENITY_MANAGE, ...).
+ * AMENITY_MANAGE, ...). V16 added the office codes for SOS, the gate pass log and polls & events.
  */
 export const SOCIETY_PERMISSIONS = [
   'SOCIETY_VIEW',
@@ -56,6 +56,9 @@ export const SOCIETY_PERMISSIONS = [
   'GUARD_CREATE',
   'GUARD_EDIT',
   'GUARD_ASSIGN',
+  'EMERGENCY_ALERT_VIEW',
+  'EMERGENCY_ALERT_MANAGE',
+  'GATE_PASS_LOG_VIEW',
   'BILL_VIEW',
   'BILL_CREATE',
   'BILL_PAYMENT_RECORD',
@@ -74,30 +77,16 @@ export const SOCIETY_PERMISSIONS = [
   'NOTICE_EDIT',
   'NOTICE_DELETE',
   'NOTICE_PUBLISH',
+  'COMMUNITY_VIEW',
+  'COMMUNITY_MODERATE',
   'REPORT_VIEW',
   'REPORT_EXPORT',
   'PARKING_REPORT_VIEW',
   'AUDIT_VIEW',
 ] as const
 
-/**
- * PROPOSED codes for mock-first admin pages the backend has no staff permission for yet. They are NOT in V13–V15:
- * rename them to the backend's codes when its migration lands. Until then a real backend never sends them, so these
- * pages stay hidden there; the mock catalogue grants them to Society Admin and Super Admin.
- */
-export const PROPOSED_SOCIETY_PERMISSIONS = [
-  // SOS / emergency alerts (docs/audit-dashboard.md §3, C5)
-  'EMERGENCY_ALERT_VIEW',
-  'EMERGENCY_ALERT_MANAGE',
-  // Polls & events moderation (MISSING_BACKEND_APIS #15)
-  'COMMUNITY_VIEW',
-  'COMMUNITY_MODERATE',
-  // Gate pass & kid exit pass log, read-only (MISSING_BACKEND_APIS #16)
-  'GATE_PASS_LOG_VIEW',
-] as const
-
 export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number]
-export type SocietyPermission = (typeof SOCIETY_PERMISSIONS)[number] | (typeof PROPOSED_SOCIETY_PERMISSIONS)[number]
+export type SocietyPermission = (typeof SOCIETY_PERMISSIONS)[number]
 export type Permission = PlatformPermission | SocietyPermission
 
 /** Staff who draft, edit, publish or delete notices work on notices: they see the notices page, drafts included. */

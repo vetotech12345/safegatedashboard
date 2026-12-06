@@ -2,7 +2,7 @@ import { api, cleanParams } from '@/services/apiClient'
 import type { Page } from '@/types/api'
 import type { EmergencyAlert, EmergencyAlertListQuery, ResolveAlertRequest } from './types'
 
-/** PROPOSED endpoints (not in the backend yet): /api/v1/emergency-alerts, see ./types.ts. */
+/** /api/v1/emergency-alerts, office side (backend V16). See ./types.ts. */
 export const sosApi = {
   list: (query: EmergencyAlertListQuery, signal?: AbortSignal) =>
     api.get<Page<EmergencyAlert>>('/emergency-alerts', { params: cleanParams(query), signal }).then((r) => r.data),
