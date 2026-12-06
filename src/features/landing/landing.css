@@ -406,3 +406,47 @@
 }
 .lp .cta-band .eyebrow { color: var(--hazard); }
 .lp .form-note:empty { display: none; }
+
+/* ---------- real footage & photos ---------- */
+.lp .media-hero { color: #e4e4e7; isolation: isolate; }
+.lp .media-hero::before { display: none; }
+.lp .hero-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.lp .hero-shade {
+  position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgb(18 18 18 / .92) 0%, rgb(18 18 18 / .78) 42%, rgb(18 18 18 / .35) 100%),
+    linear-gradient(0deg, rgb(18 18 18 / .55), transparent 40%);
+}
+.lp .media-hero h1 { color: #fff; }
+.lp .media-hero .eyebrow { color: #fca5a5; }
+.lp .media-hero .lede, .lp .media-hero .hero-facts { color: #d4d4d8; }
+.lp .media-hero .hero-facts svg { color: #4ade80; }
+.lp .media-hero .btn-ghost { color: #fff; border-color: rgb(255 255 255 / .35); }
+.lp .media-hero .btn-ghost:hover { border-color: #fff; background: rgb(255 255 255 / .08); }
+.lp .media-hero .console { box-shadow: 0 24px 60px -20px rgb(0 0 0 / .7); }
+@media (max-width: 960px) { .lp .hero-shade { background: rgb(18 18 18 / .8); } }
+@media (prefers-reduced-motion: reduce) {
+  .lp .hero-video, .lp .gallery video { display: none; }
+  .lp .media-hero { background: #121212 url(/media/society-gate-aerial.jpg) center / cover; }
+  .lp .g-main { background: #121212 url(/media/society-gate-front.jpg) center / cover; }
+}
+
+.lp .gallery { display: grid; grid-template-columns: 1.6fr 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 16px; height: clamp(420px, 48vw, 560px); }
+.lp .gallery figure { position: relative; margin: 0; border-radius: 18px; overflow: hidden; background: var(--surface-2); min-height: 0; }
+.lp .gallery .g-main { grid-row: span 2; }
+.lp .gallery img, .lp .gallery video { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s ease; }
+.lp .gallery figure:hover img, .lp .gallery figure:hover video { transform: scale(1.04); }
+.lp .gallery figcaption {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 20px 18px; display: grid; gap: 2px; color: #e4e4e7; font-size: .9rem;
+  background: linear-gradient(0deg, rgb(10 10 10 / .85), transparent);
+}
+.lp .gallery figcaption b { color: #fff; font: 700 var(--step-1)/1.2 var(--display); }
+.lp .gallery .g-main figcaption::before { content: ""; width: 34px; height: 4px; border-radius: 2px; background: var(--signal); margin-bottom: 8px; }
+@media (max-width: 760px) {
+  .lp .gallery { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; height: auto; }
+  .lp .gallery .g-main { grid-row: auto; }
+  .lp .gallery figure { aspect-ratio: 16 / 10; }
+}
+
+.lp .photo-cta {
+  background: linear-gradient(90deg, rgb(13 13 13 / .94), rgb(13 13 13 / .82)), url(/media/city-dusk.webp) center / cover;
+}

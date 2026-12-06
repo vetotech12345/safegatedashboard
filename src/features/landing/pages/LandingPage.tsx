@@ -271,7 +271,20 @@ export function LandingPage() {
       </header>
 
       <main id="top">
-        <section className="hero">
+        <section className="hero media-hero">
+          <video
+            className="hero-video"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            poster="/media/society-gate-aerial.jpg"
+            aria-hidden="true"
+          >
+            <source src="/media/society-gate-aerial.webm" type="video/webm" />
+          </video>
+          <div className="hero-shade" aria-hidden="true" />
           <div className="wrap">
             <div className="hero-copy">
               <span className="eyebrow">Gate · Parking · Society</span>
@@ -336,6 +349,31 @@ export function LandingPage() {
             <div><b>Guards</b><span>Log every visitor, delivery and staff entry in seconds</span></div>
             <div><b>Committee</b><span>Approve residents and vehicles, post notices, read reports</span></div>
             <div><b>Operators</b><span>Run many societies, each with its own walled-off data</span></div>
+          </div>
+        </section>
+
+        <section className="band" id="life" aria-labelledby="life-title">
+          <div className="wrap">
+            <div className="section-head">
+              <span className="eyebrow">Made for real societies</span>
+              <h2 id="life-title">From the main gate to the last flat on the top floor.</h2>
+            </div>
+            <div className="gallery">
+              <figure className="g-main">
+                <video autoPlay muted loop playsInline preload="none" poster="/media/society-gate-front.jpg" aria-hidden="true">
+                  <source src="/media/society-gate-front.webm" type="video/webm" />
+                </video>
+                <figcaption><b>Gate 1, 7:42 pm</b><span>Guests pre-approved, the guard just checks the code.</span></figcaption>
+              </figure>
+              <figure>
+                <img src="/media/apartment-blocks.webp" alt="Rows of residential apartment blocks under a clear sky" loading="lazy" width="1600" height="1067" />
+                <figcaption><b>412 flats</b><span>Every tower, wing and flat mapped once.</span></figcaption>
+              </figure>
+              <figure>
+                <img src="/media/towers-above.webp" alt="Dense apartment towers seen from above" loading="lazy" width="1400" height="930" />
+                <figcaption><b>Many societies</b><span>One operator, each society walled off.</span></figcaption>
+              </figure>
+            </div>
           </div>
         </section>
 
@@ -536,7 +574,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="band cta-band" id="demo">
+        <section className="band cta-band photo-cta" id="demo">
           <div className="wrap cta">
             <div>
               <span className="eyebrow">Book a demo</span>

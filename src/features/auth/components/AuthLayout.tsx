@@ -25,6 +25,13 @@ export function AuthLayout({ children }: { children: ReactNode }) {
             backgroundSize: '40px 40px',
           }}
         />
+        <img
+          src="/media/city-dusk.webp"
+          alt=""
+          aria-hidden
+          className="pointer-events-none absolute inset-0 size-full object-cover opacity-45"
+        />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-sidebar via-sidebar/80 to-sidebar/40" />
         <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-primary/30 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-16 size-96 rounded-full bg-red-500/20 blur-3xl" />
         <div className="relative">
@@ -48,6 +55,23 @@ export function AuthLayout({ children }: { children: ReactNode }) {
               </li>
             ))}
           </ul>
+        </div>
+        <div
+          aria-hidden
+          className="absolute right-10 top-24 hidden w-64 rotate-2 rounded-2xl border border-white/10 bg-white/10 p-4 shadow-2xl shadow-black/40 backdrop-blur-md xl:block"
+        >
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-white/70">
+            <span>Gate 1 · Live</span>
+            <span className="flex items-center gap-1.5"><span className="size-1.5 animate-pulse rounded-full bg-red-400" />Now</span>
+          </div>
+          <div className="mt-3 flex items-center gap-3">
+            <span className="flex size-9 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">RK</span>
+            <div className="min-w-0 text-sm">
+              <p className="font-medium text-white">Rohit Kapoor · Guest</p>
+              <p className="text-xs text-white/60">Visiting A-1204</p>
+            </div>
+          </div>
+          <p className="mt-3 inline-flex rounded-full bg-green-500/20 px-2.5 py-1 text-xs font-medium text-green-300">Approved by resident</p>
         </div>
         <p className="relative text-xs text-sidebar-muted">© {YEAR} MyGateApp</p>
       </aside>
