@@ -209,7 +209,6 @@ const OPERATION_PERMISSIONS: [method: string, path: RegExp, needs: Needs][] = [
   ['POST', /^\/parking\/payments\/(manual|[^/]+\/(confirm|fail))$/, 'PARKING_PAYMENT_RECORD'],
   ['POST', /^\/parking\/payments\/([^/]+\/refund|waivers)$/, 'PARKING_PAYMENT_MANAGE'],
   ['POST', /^\/billing\/bills\/[^/]+\/payments$/, 'BILL_PAYMENT_RECORD'],
-  ['POST', /^\/billing\/runs\/preview$/, 'BILL_VIEW'],
 ]
 
 export function endpointPermission(req: MockRequest): Needs | undefined {
